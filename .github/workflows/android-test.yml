@@ -3,7 +3,7 @@ name: Proef op Android
 # De kiosk-app op een nagebootst Android 8.1-toestel (emulator, API 27, met KVM): de APK bouwen (met een tijdelijke
 # sleutel, niet de echte), installeren, een testpagina laten openen en controleren wat de app de pagina geeft
 # (window.WebKiosk volgens het contract, user agent, navigator.getBattery). Schermafbeelding en logcat als artifact.
-# Zie tests/android-test.sh. NFC, de scanner, device owner en de TC51 zelf test dit niet.
+# Zie tests/android-test.sh. NFC, de scanner, device owner en de TC51 zelf test dit niet. Ook vóór elke release.
 on:
   pull_request:
     paths:
@@ -12,6 +12,8 @@ on:
       - tests/android-test.sh
       - .github/workflows/android-test.yml
   workflow_dispatch:
+  # "Release maken" (new-release.yml): eerst deze proef, pas bij groen de release
+  workflow_call:
 
 permissions:
   contents: read

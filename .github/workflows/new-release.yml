@@ -1,6 +1,7 @@
 name: Release maken
 
-# Eén knop voor een nieuwe versie (Actions > Release maken > Run workflow, op main): het volgende versienummer (v0.0.23
+# Eén knop voor een nieuwe versie (Actions > Release maken > Run workflow, op main): eerst de proef op Android
+# (android-test.yml; bij rood geen release), dan het volgende versienummer (v0.0.23
 # wordt v0.0.24; na PATCH 99 de volgende MINOR), de notities van de gemergde PR's sinds de vorige versie (of eigen
 # tekst), de GitHub-release (gewoon of pre-release = testkanaal) en meteen de APK en update.json (release.yml).
 # Een release die een workflow met GITHUB_TOKEN maakt, start release.yml niet vanzelf: daarom roept deze hem aan.
@@ -21,6 +22,10 @@ on:
         description: Korte titel (optioneel), bijvoorbeeld "Mobiel internet"
         type: string
         required: false
+      zonder_proef:
+        description: Alleen in nood - release zonder de proef op Android
+        type: boolean
+        default: false
       notities:
         description: Eigen notities (optioneel; leeg = de gemergde PR's sinds de vorige versie)
         type: string
@@ -34,10 +39,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Eerst de proef op Android 8.1 (de APK in een emulator, controle van window.WebKiosk): bij rood geen release
+  android-test:
+    if: github.ref == 'refs/heads/main' && !inputs.zonder_proef
+    uses: ./.github/workflows/android-test.yml
+
   create:
+    needs: android-test
     runs-on: ubuntu-24.04
     # Alleen vanaf main: een release van een andere branch zou toestellen een versie geven die niet in main staat
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !cancelled() && (needs.android-test.result == 'success' || inputs.zonder_proef)
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       notes: ${{ steps.notes.outputs.notes }}

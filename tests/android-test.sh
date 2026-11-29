@@ -94,11 +94,18 @@ for _ in $(seq 1 90); do [ -s "$OUT/report.json" ] && break; sleep 2; done
 [ -s "$OUT/report.json" ] || fail "geen verslag van de pagina binnen 3 min"
 sleep 3
 shot
+# Wat er op het scherm staat (de melding bij een te oude WebView: de emulator heeft Chrome 61)
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
 
 echo "==> Controleren"
-python3 - "$OUT/report.json" "$PORT" <<'PY' || fail "controle"
-import json, sys
+python3 - "$OUT/report.json" "$PORT" "$OUT/ui.xml" <<'PY' || fail "controle"
+import json, re, sys
 r = json.load(open(sys.argv[1]))
+try:
+    ui = open(sys.argv[3], encoding='utf-8', errors='replace').read()
+except OSError:
+    ui = ''
 problems = []
 def check(ok, text):
     print(('ok   ' if ok else 'FOUT ') + text)
@@ -121,6 +128,14 @@ check('uplink' in network, 'getNetwork() heeft uplink (%s)' % network.get('uplin
 check(r.get('hasGetBattery') and isinstance(r.get('navBattery'), dict) and 'level' in r['navBattery'],
       'navigator.getBattery() van de app geeft een accu (%s)' % r.get('navBattery'))
 check(r.get('hasVibrate'), 'navigator.vibrate() bestaat')
+# De WebView: getStatus().webview is de Chrome-versie uit de user agent; onder Chrome 80 een melding op het scherm
+m = re.search(r'Chrome/([0-9.]+)', r.get('userAgent', ''))
+chrome = m.group(1) if m else ''
+check(chrome != '' and status.get('webview') == chrome, 'getStatus().webview = %s (user agent: Chrome %s)' % (status.get('webview'), chrome))
+if chrome and int(chrome.split('.')[0]) < 80:
+    check('WebView te oud (Chrome ' + chrome + ')' in ui, 'melding "WebView te oud (Chrome %s)" op het scherm' % chrome)
+else:
+    check('WebView te oud' not in ui, 'geen melding over de WebView (Chrome %s is nieuw genoeg)' % chrome)
 print()
 print('Verslag van de pagina:', json.dumps(r, indent=1)[:2000])
 sys.exit(1 if problems else 0)

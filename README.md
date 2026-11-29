@@ -343,6 +343,9 @@ interval, en het update-adres. In `webkiosk.properties`: `auto_update`, `update_
   server. Meer dan 2 minuten verschil: een oranje balk (offline scans worden op de klok van het toestel beoordeeld) en
   een waarschuwing in EventVOX.
 - **Accu bijna leeg** (`low_battery`, standaard 15%): een rode balk "leg me aan de lader" als hij niet aan de lader ligt.
+- **WebView te oud**: de scanterminal heeft minstens Chrome 80 als WebView nodig. Heeft het toestel een oudere (zoals
+  Android 8.1 af fabriek, Chrome 61), dan staat er een rode balk "WebView te oud" met wat te doen: de nieuwste
+  LifeGuard-update van Zebra installeren. EventVOX toont de versie op de terminalpagina (*WebView*, rood *Te oud*).
 - **Schermstand** (`orientation`): standaard staand; ook liggend of meedraaien.
 - **Laadscherm**: het EventVOX-logo tijdens het laden in plaats van een wit scherm.
 
@@ -391,8 +394,10 @@ Gebruik altijd **dezelfde** keystore: met een andere sleutel kan de app niet ove
 - **stap**: *patch* (v0.0.23 → v0.0.24, standaard), *minor* (→ v0.1.0) of *major* (→ v1.0.0);
 - optioneel een korte **titel** en eigen **notities** (leeg: de gemergde PR's sinds de vorige versie).
 
-De workflow (`new-release.yml`) rekent het volgende versienummer uit, maakt de release en bouwt meteen de APK en
-`update.json` (via `release.yml`). Na ±2 minuten staat alles bij de release en halen de toestellen hem op.
+De workflow (`new-release.yml`) draait eerst de **proef op Android** (de APK in een nagebootst Android 8.1-toestel, ±2
+minuten). Is die rood, dan komt er **geen** release. Daarna rekent hij het volgende versienummer uit, maakt de release
+en bouwt meteen de APK en `update.json` (via `release.yml`). Na ±4 minuten staat alles bij de release en halen de
+toestellen hem op. Alleen in nood kun je **zonder_proef** aanvinken; een release met de hand slaat de proef over.
 
 **Of met de hand:** Releases > *Draft a new release* > tag `v0.0.1` > *Publish*. Na ±1 minuut staat de APK bij de release.
 - Tag-formaat `vMAJOR.MINOR.PATCH` (MINOR en PATCH 0–99); versionCode wordt `MAJOR*10000 + MINOR*100 + PATCH`

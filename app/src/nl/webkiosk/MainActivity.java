@@ -164,7 +164,9 @@ public class MainActivity extends Activity {
         handler.postDelayed(dimCheck, 15000);
         handler.postDelayed(clockCheck, 20000);
         KioskLog.add(this, "App gestart, versie " + appVersion() + (isOwner() ? "" : " (geen device owner)"));
-        KioskLog.add(this, "WebView: " + webViewVersion());
+        webView = webViewVersion();
+        KioskLog.add(this, "WebView: " + webView);
+        showWebViewBanner();
     }
 
     /** De WebView van de website, met alles wat de app eraan toevoegt (opnieuw gemaakt na een crash) */
@@ -1060,6 +1062,23 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** De WebView bij het starten (webViewVersion()), voor het logboek, getStatus() en de melding als hij te oud is */
+    String webView = "";
+    TextView webViewBanner;
+
+    /**
+     * Te oude WebView (onder Chrome 80, Policies.WEBVIEW_MIN): de scanterminal start daar niet (wit scherm). Dan een
+     * vaste rode balk met wat te doen, en een regel in het logboek. Tikken gaan erdoor (zoals de andere balken).
+     */
+    void showWebViewBanner() {
+        if (!Policies.webViewTooOld(webView) || bannerBox == null || webViewBanner != null) return;
+        String n = Policies.webViewNumber(webView);
+        webViewBanner = banner("WebView te oud (Chrome " + n + "): de scanterminal heeft minstens Chrome " + Policies.WEBVIEW_MIN
+            + " nodig · werk het toestel bij (nieuwste LifeGuard-update van Zebra)", "#F2C62828");
+        bannerBox.addView(webViewBanner);
+        KioskLog.add(this, "WebView te oud: Chrome " + n + " (minstens " + Policies.WEBVIEW_MIN + " nodig)");
+    }
+
     /** Welke WebView de app gebruikt (pakket en versie), voor het logboek: verandert die, dan staat dat in de Diagnose */
     String webViewVersion() {
         try {
@@ -1390,6 +1409,9 @@ public class MainActivity extends Activity {
             o.put("settings_version", prefs.getInt("remote_settings_version", 0));
             o.put("command_done", prefs.getInt("last_command_id", 0));
             o.put("orientation", prefs.getString("orientation", "portrait"));
+            // De Chrome-versie van de WebView (EventVOX toont hem; onder Chrome 80 draait de scanterminal niet)
+            String wv = Policies.webViewNumber(webView);
+            if (!wv.isEmpty()) o.put("webview", wv);
             // Ook leeg: zo weet EventVOX dat deze versie wifi-netwerken kan ontvangen
             o.put("wifi_version", prefs.getString("wifi_ev_version", ""));
             String wr = prefs.getString("wifi_ev_result", "");
