@@ -394,8 +394,10 @@ Gebruik altijd **dezelfde** keystore: met een andere sleutel kan de app niet ove
 - **stap**: *patch* (v0.0.23 → v0.0.24, standaard), *minor* (→ v0.1.0) of *major* (→ v1.0.0);
 - optioneel een korte **titel** en eigen **notities** (leeg: de gemergde PR's sinds de vorige versie).
 
-De workflow (`new-release.yml`) rekent het volgende versienummer uit, maakt de release en bouwt meteen de APK en
-`update.json` (via `release.yml`). Na ±2 minuten staat alles bij de release en halen de toestellen hem op.
+De workflow (`new-release.yml`) draait eerst de **proef op Android** (de APK in een nagebootst Android 8.1-toestel, ±2
+minuten). Is die rood, dan komt er **geen** release. Daarna rekent hij het volgende versienummer uit, maakt de release
+en bouwt meteen de APK en `update.json` (via `release.yml`). Na ±4 minuten staat alles bij de release en halen de
+toestellen hem op. Alleen in nood kun je **zonder_proef** aanvinken; een release met de hand slaat de proef over.
 
 **Of met de hand:** Releases > *Draft a new release* > tag `v0.0.1` > *Publish*. Na ±1 minuut staat de APK bij de release.
 - Tag-formaat `vMAJOR.MINOR.PATCH` (MINOR en PATCH 0–99); versionCode wordt `MAJOR*10000 + MINOR*100 + PATCH`
