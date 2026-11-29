@@ -40,7 +40,17 @@ public class PoliciesTest {
         same("NullPointerException in Mobile.json:80", Policies.crashText(wrapped), "de oorzaak");
         same(true, !Policies.crashText(e).contains("geheim"), "geen fouttekst");
 
+        // De WebView: het versienummer, en of de scanterminal erop draait (Chrome 80 of nieuwer)
+        same("138.0.7204.179", Policies.webViewNumber("com.google.android.webview 138.0.7204.179"), "versie uit pakket en versie");
+        same("61.0.3163.98", Policies.webViewNumber("Chrome 61.0.3163.98"), "versie uit de user agent");
+        same("", Policies.webViewNumber("onbekend"), "onbekend");
+        same(false, Policies.webViewTooOld("com.google.android.webview 138.0.7204.179"), "Chrome 138 is goed");
+        same(false, Policies.webViewTooOld("Chrome 80.0.3987.99"), "Chrome 80 is net goed");
+        same(true, Policies.webViewTooOld("Chrome 79.0.3945.136"), "Chrome 79 is te oud");
+        same(true, Policies.webViewTooOld("com.android.webview 61.0.3163.98"), "Chrome 61 (Android 8.1 af fabriek) is te oud");
+        same(false, Policies.webViewTooOld("onbekend"), "onbekend: geen melding");
+
         if (failed > 0) System.exit(1);
-        System.out.println("ok   Policies: update op een rustig moment (lader/nacht/24 uur), crashes in het logboek");
+        System.out.println("ok   Policies: update op een rustig moment (lader/nacht/24 uur), crashes in het logboek, WebView oud genoeg");
     }
 }

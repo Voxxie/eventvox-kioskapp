@@ -343,6 +343,9 @@ interval, en het update-adres. In `webkiosk.properties`: `auto_update`, `update_
   server. Meer dan 2 minuten verschil: een oranje balk (offline scans worden op de klok van het toestel beoordeeld) en
   een waarschuwing in EventVOX.
 - **Accu bijna leeg** (`low_battery`, standaard 15%): een rode balk "leg me aan de lader" als hij niet aan de lader ligt.
+- **WebView te oud**: de scanterminal heeft minstens Chrome 80 als WebView nodig. Heeft het toestel een oudere (zoals
+  Android 8.1 af fabriek, Chrome 61), dan staat er een rode balk "WebView te oud" met wat te doen: de nieuwste
+  LifeGuard-update van Zebra installeren. EventVOX toont de versie op de terminalpagina (*WebView*, rood *Te oud*).
 - **Schermstand** (`orientation`): standaard staand; ook liggend of meedraaien.
 - **Laadscherm**: het EventVOX-logo tijdens het laden in plaats van een wit scherm.
 

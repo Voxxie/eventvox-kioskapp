@@ -2,7 +2,7 @@ package nl.webkiosk;
 
 /**
  * Regels van de app zonder Android, zodat tests/PoliciesTest.java ze buiten een toestel kan controleren: wanneer een
- * automatische update mag installeren, en hoe een crash van de app in het logboek komt.
+ * automatische update mag installeren, hoe een crash van de app in het logboek komt, en of de WebView nieuw genoeg is.
  */
 public final class Policies {
     private Policies() {}
@@ -53,5 +53,28 @@ public final class Policies {
             if (!where.isEmpty()) break;
         }
         return root.getClass().getSimpleName() + where;
+    }
+
+    /** De oudste Chrome (WebView) waarop de scanterminal draait: zijn JavaScript gebruikt ?. en ?? (Chrome 80) */
+    public static final int WEBVIEW_MIN = 80;
+
+    /**
+     * Het versienummer uit wat webViewVersion() geeft ("com.google.android.webview 138.0.7204.179" of
+     * "Chrome 61.0.3163.98"): "138.0.7204.179"; "" als er geen in staat
+     */
+    public static String webViewNumber(String v) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,4}(\\.\\d{1,6}){1,3})").matcher(v == null ? "" : v);
+        return m.find() ? m.group(1) : "";
+    }
+
+    /** Is deze WebView te oud voor de scanterminal (onder WEBVIEW_MIN)? Onbekend: nee (geen melding op een gok) */
+    public static boolean webViewTooOld(String v) {
+        String n = webViewNumber(v);
+        if (n.isEmpty()) return false;
+        try {
+            return Integer.parseInt(n.substring(0, n.indexOf('.'))) < WEBVIEW_MIN;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 }
