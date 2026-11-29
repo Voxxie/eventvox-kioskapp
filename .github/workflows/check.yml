@@ -17,14 +17,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Build-tools installeren
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq aapt apksigner zipalign android-sdk-platform-23 dalvik-exchange unzip
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
 

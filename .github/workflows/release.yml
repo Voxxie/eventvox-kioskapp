@@ -38,7 +38,7 @@ jobs:
       RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
       RELEASE_NOTES: ${{ inputs.notes || github.event.release.body }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Build-tools installeren
         run: |
@@ -118,7 +118,7 @@ jobs:
 
       - name: Test-build bewaren
         if: env.RELEASE_TAG == ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: webkiosk-${{ steps.version.outputs.name }}
           path: |
