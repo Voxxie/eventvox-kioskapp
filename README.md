@@ -121,10 +121,12 @@ Een tag die nog tegen het toestel ligt wordt daardoor niet dubbel doorgegeven (`
 
 ### NFC na een herstart van het toestel
 Na een herstart start de app soms eerder dan de NFC-dienst van Android. Vroeger bleef NFC dan uit tot de app opnieuw
-startte. Nu vraagt de app de NFC-adapter bij elke poging opnieuw op, en zet hij de lezer de eerste twee minuten na het
-starten nog een paar keer aan (na 3, 8, 15, 30, 60 en 120 s). In het logboek (Beheermenu > Logboek, of *Diagnose* in
+startte (in het beheerscherm *NFC niet aanwezig* en *NFC nog niet herstart*, vooral na een tijd uit). Nu vraagt de app
+de NFC-adapter bij elke poging opnieuw op, buiten het geheugen van Android om (dat bleef "geen NFC" zeggen), zoekt hij
+elke minuut zolang het toestel NFC heeft maar de adapter er nog niet is, en zet hij de lezer aan zodra hij gevonden is.
+De eerste twee minuten na het starten zet hij de lezer ook nog een paar keer aan (na 3, 8, 15, 30, 60 en 120 s). In het logboek (Beheermenu > Logboek, of *Diagnose* in
 EventVOX) staat het als NFC bij het starten nog niet klaar was (*NFC nog niet beschikbaar bij het starten*), wanneer hij
-alsnog gevonden is, en als het aanzetten van de lezer mislukte of NFC op het toestel uit staat.
+alsnog gevonden is (*NFC gevonden na het starten*; na 5 minuten zonder: *NFC na 5 minuten nog niet gevonden*), en als het aanzetten van de lezer mislukte of NFC op het toestel uit staat.
 
 ### NFC in EventVOX
 Met elke hartslag gaat mee of NFC aan staat, hoeveel tags sinds de start van de app aan de pagina zijn gegeven, wanneer

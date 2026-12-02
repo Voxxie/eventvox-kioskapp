@@ -162,7 +162,10 @@ in), dan vervalt de kopie. Verander die sleutelnaam nooit zonder de frontend mee
 - NFC na slaapstand: reader mode opnieuw bij scherm aan, ontgrendelen, focus en NFC aan (+ tweede poging na 1,5 s).
 - NFC na een herstart van het toestel: de NFC-dienst kan later klaar zijn dan de app. `nfcAdapter()` vraagt de adapter
   bij elke poging opnieuw (nooit eenmalig in `onCreate`), en de eerste 2 minuten na het starten wordt de lezer nog een
-  paar keer aangezet (`NFC_STARTUP_SECONDS`). Een mislukte start en *NFC staat uit* komen in het logboek (alleen als de
+  paar keer aangezet (`NFC_STARTUP_SECONDS`). `NfcAdapter.getDefaultAdapter(this)` alleen is niet genoeg: Android
+  onthoudt per Activity het eerste antwoord (`NfcManager`), ook "geen NFC"; daarom `findNfcAdapter()` met
+  `NfcAdapter.getNfcAdapter(Context)` via reflectie, `nfcFind` elke minuut zolang het toestel NFC heeft en de adapter er
+  niet is, en de lezer aan zodra hij gevonden is. Een mislukte start en *NFC staat uit* komen in het logboek (alleen als de
   fout verandert).
 - NFC-vangnet: naast reader mode staat `enableForegroundDispatch` aan (in `startNfcForced`, uit in `onPause`). Stond
   reader mode toch niet aan (het toestel piept, de pagina krijgt niets), dan komt de tag via `onNewIntent`

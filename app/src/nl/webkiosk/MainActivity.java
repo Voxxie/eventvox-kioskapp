@@ -112,10 +112,14 @@ public class MainActivity extends Activity {
         if (prefs.getBoolean("keep_screen_on", false))
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        nfc = NfcAdapter.getDefaultAdapter(this);
+        nfc = findNfcAdapter();
         // Na een herstart start de app soms eerder dan de NFC-dienst: dan is er nog geen adapter (nfcAdapter() vraagt
-        // later opnieuw) of komt de lezer niet aan; de eerste twee minuten daarom een paar keer opnieuw (nfcStartup)
-        if (nfc == null) KioskLog.add(this, "NFC nog niet beschikbaar bij het starten; later opnieuw");
+        // later opnieuw, nfcFind elke minuut) of komt de lezer niet aan; de eerste twee minuten daarom een paar keer
+        // opnieuw (nfcStartup)
+        if (nfc == null) {
+            KioskLog.add(this, "NFC nog niet beschikbaar bij het starten; later opnieuw");
+            if (hasNfcFeature()) handler.postDelayed(nfcFind, NFC_FIND_MS);
+        }
         for (long s : NFC_STARTUP_SECONDS) handler.postDelayed(nfcStartup, s * 1000L);
         web = createWeb();
         handler.postDelayed(liveCheck, LIVE_CHECK_MS);
@@ -666,11 +670,50 @@ public class MainActivity extends Activity {
      */
     NfcAdapter nfcAdapter() {
         if (nfc == null) {
-            try { nfc = NfcAdapter.getDefaultAdapter(this); } catch (Exception ignored) {}
-            if (nfc != null) KioskLog.add(this, "NFC gevonden na het starten");
+            nfc = findNfcAdapter();
+            if (nfc != null) {
+                KioskLog.add(this, "NFC gevonden na het starten");
+                // Niemand anders zet de lezer dan aan als dit na de eerste twee minuten gebeurt
+                restartNfc("NFC gevonden");
+            }
         }
         return nfc;
     }
+
+    /**
+     * De NFC-adapter. NfcAdapter.getDefaultAdapter(this) alleen is niet genoeg: Android onthoudt per Activity het
+     * eerste antwoord (NfcManager, eenmalig gemaakt), ook "geen NFC" als de NFC-dienst bij het starten nog niet klaar
+     * was. Een Zebra die een tijd uit stond startte de app soms vóór de NFC-dienst, en bleef dan "NFC niet aanwezig"
+     * zeggen tot de app opnieuw startte. Daarom bij geen antwoord NfcAdapter.getNfcAdapter(Context) zelf (verborgen,
+     * bestaat sinds Android 2.3, via reflectie): die vraagt de NFC-dienst bij elke aanroep opnieuw zolang hij er niet was.
+     */
+    NfcAdapter findNfcAdapter() {
+        NfcAdapter n = null;
+        try { n = NfcAdapter.getDefaultAdapter(this); } catch (Exception ignored) {}
+        if (n != null || !hasNfcFeature()) return n;
+        try {
+            java.lang.reflect.Method m = NfcAdapter.class.getMethod("getNfcAdapter", Context.class);
+            n = (NfcAdapter) m.invoke(null, getApplicationContext());
+        } catch (Throwable ignored) {}
+        return n;
+    }
+
+    /** Heeft het toestel NFC (dan komt de adapter er vroeg of laat; zonder NFC wordt niet gezocht) */
+    boolean hasNfcFeature() {
+        try { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_NFC); } catch (Exception e) { return false; }
+    }
+
+    /** Hoe vaak er naar de adapter gezocht wordt zolang het toestel NFC heeft maar de adapter er nog niet is */
+    static final long NFC_FIND_MS = 60000;
+    int nfcFindTries = 0;
+    final Runnable nfcFind = new Runnable() {
+        public void run() {
+            if (nfcAdapter() != null) return;
+            nfcFindTries++;
+            if (nfcFindTries == 5) KioskLog.add(MainActivity.this, "NFC na 5 minuten nog niet gevonden; blijft elke minuut zoeken");
+            handler.postDelayed(this, NFC_FIND_MS);
+        }
+    };
 
     boolean nfcOn() {
         NfcAdapter n = nfcAdapter();
