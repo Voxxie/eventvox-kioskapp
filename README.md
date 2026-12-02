@@ -298,7 +298,7 @@ JSON.parse(WebKiosk.getDeviceInfo());    // { serial, model, manufacturer, andro
 
 ## Controle bij elke wijziging
 
-Bij elke push en pull request bouwt GitHub (Actions › *Controle*) de app met een tijdelijke sleutel en controleert
+Bij elke pull request (en op main na een merge) bouwt GitHub (Actions › *Controle*) de app met een tijdelijke sleutel en controleert
 pakketnaam, versie en toestemmingen, de wifi-QR-herkenning en het beheer- en netwerkscherm in een browser. Lokaal:
 `tests/run.sh` (build-tools zoals bij *Opnieuw bouwen*, plus Node en Playwright met Chromium). Wat Android zelf doet
 (NFC, scanner, device owner) wordt alleen op een echte TC51 getest.

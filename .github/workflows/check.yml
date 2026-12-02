@@ -1,13 +1,23 @@
 name: Controle
 
-# Bij elke push en pull request: de APK bouwen (met een tijdelijke sleutel, niet de echte), pakketnaam, versie en
+# Bij een pull request en op main: de APK bouwen (met een tijdelijke sleutel, niet de echte), pakketnaam, versie en
 # toestemmingen controleren, de Java-test zonder Android en het beheer- en netwerkscherm in Chromium (tests/run.sh).
 # Lokaal hetzelfde: tests/run.sh
 
 on:
+  # Een pull request, en main na een merge; niet ook elke push naar een branch (dan liep alles dubbel bij een PR).
+  # Alleen tekst (Markdown, schermafbeeldingen) slaat hem over.
   push:
+    branches: [main]
+    paths-ignore: ['**.md', 'screenshots/**']
   pull_request:
+    paths-ignore: ['**.md', 'screenshots/**']
   workflow_dispatch:
+
+# Een nieuwere push naar dezelfde pull request stopt de run die nog liep voor de vorige
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
