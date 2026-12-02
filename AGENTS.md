@@ -216,7 +216,8 @@ pull request; houd hem groen en breid hem uit bij nieuw gedrag):
   `window.WifiQr`, en schermafbeeldingen op 360×640 maken.
 - **JavaScript die de app in de pagina zet** (batterij, trillen): in Chromium tegen de echte scanterminal van
   eventvox-frontend (`tests/browser/harness.mjs` daar: `startFrontend`, `mockApi`), met een nagebootste `WebKiosk`.
-- **Proef op Android** (`tests/android-test.sh`, workflow `android-test.yml`, bij elke PR die `app/` of `build.sh` raakt):
+- **Proef op Android** (`tests/android-test.sh`, workflow `android-test.yml`; altijd vóór een release via *Release maken*,
+  bij een PR die `app/` of `build.sh` raakt alleen met het label `android-proef` of met de hand):
   de APK in een Android 8.1-emulator (API 27, KVM op GitHub), met een testpagina via de intent-extra `url`. Gecontroleerd:
   alle methoden van `window.WebKiosk`, `getDeviceInfo()`/`getStatus()`/`getBattery()`/`getNetwork()`, de user agent,
   `navigator.getBattery()`/`vibrate()`. Schermafbeelding en logcat als artifact. Niet: NFC, DataWedge, device owner,
