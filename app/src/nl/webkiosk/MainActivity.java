@@ -1789,7 +1789,7 @@ public class MainActivity extends Activity {
 
     /** Nu bijwerken: niet wachten tot het toestel rustig is */
     void updateNow() {
-        if (updateBusy) return;
+        if (updateBusy) { KioskLog.add(this, "Nu bijwerken: er loopt al een update"); return; }
         final String url = updateUrl();
         new Thread(new Runnable() { public void run() {
             try {
@@ -2230,8 +2230,20 @@ public class MainActivity extends Activity {
         downloadAndInstall(info, false);
     }
 
+    /**
+     * Een installatie loopt nog: Android vervangt de app zo (en stopt dit proces). Updater.install() is al terug zodra
+     * de installatie is aangeboden, dus updateBusy blijft dan aan; zonder dat begon een tweede vraag (eigen controle plus
+     * Nu installeren of de opdracht uit EventVOX) een tweede installatie van dezelfde versie, en werd de app op een TC51
+     * drie keer kort na elkaar gestart (0.0.27), waarna NFC niet las. Na 3 minuten (installatie toch mislukt) weer vrij.
+     */
+    final Runnable updateBusyReset = new Runnable() { public void run() { updateBusy = false; } };
+
     void downloadAndInstall(final Updater.Info info, final boolean interactive) {
-        if (updateBusy) return;
+        if (updateBusy) {
+            KioskLog.add(this, "Update " + info.versionName + ": er loopt al een installatie, niet nog een keer");
+            if (interactive) adminScreen.adminToast("Er wordt al een update geïnstalleerd…");
+            return;
+        }
         updateBusy = true;
         if (interactive) adminScreen.adminToast("Update " + info.versionName + " downloaden en installeren…");
         new Thread(new Runnable() { public void run() {
@@ -2241,7 +2253,8 @@ public class MainActivity extends Activity {
                 java.io.File apk = Updater.download(MainActivity.this, info);
                 Updater.install(MainActivity.this, apk);
             } catch (Exception e) { err = e.getMessage(); }
-            updateBusy = false;
+            if (err == null) handler.postDelayed(updateBusyReset, 180000); // de installatie loopt; Android vervangt de app
+            else updateBusy = false;
             if (err != null) {
                 final String fe = err;
                 prefs.edit().putString("update_last_result", "fout: " + fe).apply();
