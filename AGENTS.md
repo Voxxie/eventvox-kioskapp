@@ -155,6 +155,8 @@ in), dan vervalt de kopie. Verander die sleutelnaam nooit zonder de frontend mee
   pas na 2 minuten zonder aanraking, een uur zonder scan of tag (`lastScanWallAt`: NFC, DataWedge, Enter van een
   toetsenbord-scanner), en aan de lader of 's nachts (00–06); wacht hij al 24 uur, dan zonder lader/nacht. Waarom hij
   wacht staat in `update_last_result` (*nieuw: x (wacht: …)*). `updateNow()` en *Nu installeren* wachten niet.
+  Een installatie die loopt houdt `updateBusy` aan tot Android de app vervangt (hoogstens 3 min, `updateBusyReset`): een
+  tweede installatie van dezelfde versie liet de app drie keer kort na elkaar starten, waarna NFC niet las.
 - Offline 30 s: balk "Je bent offline" met knop "Netwerk toevoegen" (blokkeert de pagina niet; offline scannen gaat door).
   Een wifi-QR-code werkt buiten het beheerscherm alleen zonder netwerk.
 - Toetsen die het begin van `WIFI:` vormen worden max 100 ms vastgehouden (een mens typt trager dan een scanner) en
