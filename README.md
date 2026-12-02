@@ -128,7 +128,10 @@ De eerste twee minuten na het starten zet hij de lezer ook nog een paar keer aan
 Startte de app vlak na het opstarten van het toestel (of kwam NFC later dan de app), dan start de app zo'n 10 seconden
 nadat NFC er is één keer vanzelf opnieuw (*App gestart vlak na het opstarten van het toestel: de app start over 10 s één
 keer opnieuw*), zoals na een update: op een TC51 las de lezer na een herstart van het toestel anders niets tot de app
-opnieuw startte. Dat gebeurt hooguit één keer per keer dat het toestel opstart; de pagina laadt daarbij één keer opnieuw. Het logboek laat ook zien wanneer de lezer aan ging (*NFC-lezer aan*). In het logboek (Beheermenu > Logboek, of *Diagnose* in
+opnieuw startte. Dat gebeurt hooguit één keer per keer dat het toestel opstart. Tot dan blijft het opstartscherm van
+EventVOX staan met wat er gebeurt (*Opstarten: wachten op NFC…*, *NFC klaar, de app start nog één keer opnieuw…*), zodat de
+scanterminal pas verschijnt als NFC leest. Een toestel zonder NFC wacht niet; komt NFC na 30 seconden nog niet, dan laadt
+de scanterminal toch. Het logboek laat ook zien wanneer de lezer aan ging (*NFC-lezer aan*). In het logboek (Beheermenu > Logboek, of *Diagnose* in
 EventVOX) staat het als NFC bij het starten nog niet klaar was (*NFC nog niet beschikbaar bij het starten*), wanneer hij
 alsnog gevonden is (*NFC gevonden na het starten*; na 5 minuten zonder: *NFC na 5 minuten nog niet gevonden*), en als het aanzetten van de lezer mislukte of NFC op het toestel uit staat.
 

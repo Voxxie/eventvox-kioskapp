@@ -170,7 +170,9 @@ in), dan vervalt de kopie. Verander die sleutelnaam nooit zonder de frontend mee
   opnieuw (`restartOnceForNfc()`, één keer per opstart: `nfc_late_restart_boot` + `nfc_late_restart_elapsed`): op een
   TC51 ging de lezer na een herstart van het toestel zonder fout aan, ook met NFC op tijd, maar kwam er geen tag binnen tot
   de app opnieuw startte (waarschijnlijk zag de NFC-dienst niet dat de app vooraan stond: die volgt alleen wijzigingen na
-  zijn eigen start). Het eerste
+  zijn eigen start). Tot die herstart blijft het opstartscherm staan (`bootHold`, `startBootHold()`, tekst via
+  `setSplashText()`; `loadHome()` doet dan niets): wachten op NFC hoogstens 30 s en alleen met NFC op het toestel, daarna
+  de herstart, en na de herstart nog 3 s (Android start het startscherm zelf, de geplande start vervangt dat). Het eerste
   aanzetten van de lezer staat in het logboek (*NFC-lezer aan*). Een mislukte start en *NFC staat uit* komen in het logboek (alleen als de
   fout verandert).
 - NFC-vangnet: naast reader mode staat `enableForegroundDispatch` aan (in `startNfcForced`, uit in `onPause`). Stond

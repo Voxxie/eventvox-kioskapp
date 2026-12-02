@@ -123,7 +123,12 @@ public class MainActivity extends Activity {
         }
         // Vlak na het opstarten van het toestel: één keer opnieuw starten zodra NFC er is (restartOnceForNfc)
         nfcBootStart = android.os.SystemClock.elapsedRealtime() < NFC_BOOT_WINDOW_MS;
-        if (nfcBootStart && nfc != null) restartOnceForNfc();
+        // Opstartscherm tot dat klaar is (bootHold): de scanterminal verschijnt pas na die herstart
+        // Zonder NFC op het toestel (hasNfcFeature) niets van dit alles: gewoon het korte laadscherm
+        boolean restartDone = nfcRestartDoneThisBoot();
+        if (nfcBootStart && nfc != null && !restartDone) restartOnceForNfc();
+        else if (nfcBootStart && nfc == null && !restartDone && hasNfcFeature()) bootHold = BOOT_HOLD_WAIT;
+        else if (nfcBootStart && restartDone && nfcRestartJustDone()) bootHold = BOOT_HOLD_SETTLE;
         for (long s : NFC_STARTUP_SECONDS) handler.postDelayed(nfcStartup, s * 1000L);
         web = createWeb();
         handler.postDelayed(liveCheck, LIVE_CHECK_MS);
@@ -164,6 +169,7 @@ public class MainActivity extends Activity {
         watchSystemBars();
         setupDataWedge();
         applyProvisionExtras(); // na createWeb: een url laadt meteen
+        if (bootHold != 0) startBootHold();
         loadHome();
         schedulePeriodicReload();
         handler.postDelayed(updateCheck, 60000); // eerste controle 1 minuut na start
@@ -405,6 +411,7 @@ public class MainActivity extends Activity {
     // ---------- laden ----------
 
     void loadHome() {
+        if (bootHold != 0) return; // opstartscherm: de pagina komt na bootHoldEnd
         handler.removeCallbacks(retry);
         String url = homeUrl();
         if (url.isEmpty()) {
@@ -726,18 +733,72 @@ public class MainActivity extends Activity {
     boolean restartOnceForNfc() {
         long elapsed = android.os.SystemClock.elapsedRealtime();
         long boot = (System.currentTimeMillis() - elapsed) / 60000; // opstart, in minuten
-        long doneBoot = prefs.getLong("nfc_late_restart_boot", -1);
-        long doneElapsed = prefs.getLong("nfc_late_restart_elapsed", 0);
-        // Dezelfde opstart: (bijna) dezelfde opstarttijd en de tijd sinds de opstart is verder dan bij die herstart
-        if (Math.abs(doneBoot - boot) <= 2 && elapsed >= doneElapsed) {
+        if (nfcRestartDoneThisBoot()) {
             if (nfcMissingAtStart) KioskLog.add(this, "NFC kwam later dan de app; de app is deze opstart al eens opnieuw gestart, dus niet nog eens");
             return false;
         }
+        bootHold = BOOT_HOLD_RESTART;
+        handler.post(new Runnable() { public void run() { startBootHold(); } });
         prefs.edit().putLong("nfc_late_restart_boot", boot).putLong("nfc_late_restart_elapsed", elapsed).commit();
         KioskLog.add(this, (nfcMissingAtStart ? "NFC kwam later dan de app" : "App gestart vlak na het opstarten van het toestel")
             + ": de app start over " + (NFC_BOOT_RESTART_DELAY_MS / 1000) + " s één keer opnieuw, zodat NFC leest (zoals na een update)");
         handler.postDelayed(new Runnable() { public void run() { restartApp(); } }, NFC_BOOT_RESTART_DELAY_MS);
         return true;
+    }
+
+    /** Is de app deze opstart van het toestel al eens opnieuw gestart voor NFC (dezelfde opstarttijd, en verder sinds de opstart) */
+    boolean nfcRestartDoneThisBoot() {
+        long elapsed = android.os.SystemClock.elapsedRealtime();
+        long boot = (System.currentTimeMillis() - elapsed) / 60000;
+        long doneBoot = prefs.getLong("nfc_late_restart_boot", -1);
+        long doneElapsed = prefs.getLong("nfc_late_restart_elapsed", 0);
+        return Math.abs(doneBoot - boot) <= 2 && elapsed >= doneElapsed;
+    }
+
+    /** Is dit de start vlak na die herstart (Android start het startscherm meteen zelf, de geplande start komt even later) */
+    boolean nfcRestartJustDone() {
+        long since = android.os.SystemClock.elapsedRealtime() - prefs.getLong("nfc_late_restart_elapsed", 0);
+        return nfcRestartDoneThisBoot() && since < NFC_BOOT_RESTART_DELAY_MS + 8000;
+    }
+
+    // ---------- opstartscherm na het opstarten van het toestel ----------
+
+    /**
+     * Na het opstarten van het toestel start de app één keer opnieuw voor NFC (restartOnceForNfc). Zolang dat nog komt,
+     * blijft het opstartscherm (showSplash) staan met wat er gebeurt, in plaats van even de scanterminal en dan opnieuw:
+     * BOOT_HOLD_WAIT wacht op NFC (alleen op een toestel met NFC; hoogstens BOOT_HOLD_MAX_MS, dan toch de pagina; op een
+     * TC51 is NFC er binnen enkele seconden), BOOT_HOLD_RESTART wacht op de
+     * herstart, BOOT_HOLD_SETTLE geeft de start direct na de herstart even de tijd (Android start het startscherm zelf en
+     * de geplande start vervangt dat even later). 0: geen opstartscherm, loadHome() laadt de pagina.
+     */
+    static final int BOOT_HOLD_WAIT = 1, BOOT_HOLD_RESTART = 2, BOOT_HOLD_SETTLE = 3;
+    static final long BOOT_HOLD_MAX_MS = 30000, BOOT_HOLD_SETTLE_MS = 3000;
+    volatile int bootHold = 0;
+    final Runnable bootHoldEnd = new Runnable() {
+        public void run() {
+            if (bootHold == 0) return;
+            if (bootHold == BOOT_HOLD_WAIT) KioskLog.add(MainActivity.this, "NFC na " + (BOOT_HOLD_MAX_MS / 1000) + " s nog niet klaar; de pagina laadt toch");
+            bootHold = 0;
+            setSplashText(null);
+            handler.removeCallbacks(splashTimeout);
+            handler.postDelayed(splashTimeout, 20000);
+            loadHome();
+        }
+    };
+
+    /** Het opstartscherm met wat er gebeurt; na BOOT_HOLD_MAX_MS (of kort, bij BOOT_HOLD_SETTLE) toch de pagina */
+    void startBootHold() {
+        if (bootHold == 0 || root == null) return;
+        showSplash();
+        handler.removeCallbacks(splashTimeout); // het opstartscherm blijft tot bootHoldEnd
+        handler.removeCallbacks(bootHoldEnd);
+        if (bootHold == BOOT_HOLD_SETTLE) {
+            setSplashText("Opstarten…");
+            handler.postDelayed(bootHoldEnd, BOOT_HOLD_SETTLE_MS);
+        } else {
+            setSplashText(bootHold == BOOT_HOLD_WAIT ? "Opstarten: wachten op NFC…" : "NFC klaar, de app start nog één keer opnieuw…");
+            handler.postDelayed(bootHoldEnd, BOOT_HOLD_MAX_MS);
+        }
     }
 
     /** Heeft het toestel NFC (dan komt de adapter er vroeg of laat; zonder NFC wordt niet gezocht) */
@@ -1665,11 +1726,27 @@ public class MainActivity extends Activity {
         ProgressBar bar = new ProgressBar(this);
         bar.setIndeterminate(true);
         box.addView(bar, new LinearLayout.LayoutParams(Math.round(32 * dp), Math.round(32 * dp)));
+        splashText = new TextView(this);
+        splashText.setTextColor(Color.parseColor("#666666"));
+        splashText.setTextSize(14);
+        splashText.setGravity(Gravity.CENTER);
+        splashText.setPadding(Math.round(24 * dp), Math.round(16 * dp), Math.round(24 * dp), 0);
+        splashText.setVisibility(View.GONE);
+        box.addView(splashText);
         splash = box;
         int index = web == null ? 0 : root.indexOfChild(web) + 1;
         root.addView(box, index, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         handler.removeCallbacks(splashTimeout);
         handler.postDelayed(splashTimeout, 20000);
+    }
+
+    TextView splashText;
+
+    /** Een regel onder het laadteken van het opstartscherm (null: geen) */
+    void setSplashText(String text) {
+        if (splashText == null) return;
+        splashText.setText(text == null ? "" : text);
+        splashText.setVisibility(text == null ? View.GONE : View.VISIBLE);
     }
 
     void hideSplash() {
