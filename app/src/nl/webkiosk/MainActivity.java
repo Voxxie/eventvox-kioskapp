@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
         // later opnieuw, nfcFind elke minuut) of komt de lezer niet aan; de eerste twee minuten daarom een paar keer
         // opnieuw (nfcStartup)
         if (nfc == null) {
+            nfcMissingAtStart = true;
             KioskLog.add(this, "NFC nog niet beschikbaar bij het starten; later opnieuw");
             if (hasNfcFeature()) handler.postDelayed(nfcFind, NFC_FIND_MS);
         }
@@ -668,11 +669,12 @@ public class MainActivity extends Activity {
      * De NFC-adapter. Na een herstart van het toestel is de NFC-dienst er soms nog niet als de app start: dan gaf
      * getDefaultAdapter() null en bleef NFC uit tot de app opnieuw startte. Nu wordt hij bij elke poging opnieuw gevraagd.
      */
-    NfcAdapter nfcAdapter() {
+    synchronized NfcAdapter nfcAdapter() {
         if (nfc == null) {
             nfc = findNfcAdapter();
             if (nfc != null) {
                 KioskLog.add(this, "NFC gevonden na het starten");
+                if (nfcMissingAtStart && restartOnceForNfc()) return nfc;
                 // Niemand anders zet de lezer dan aan als dit na de eerste twee minuten gebeurt
                 restartNfc("NFC gevonden");
             }
@@ -696,6 +698,29 @@ public class MainActivity extends Activity {
             n = (NfcAdapter) m.invoke(null, getApplicationContext());
         } catch (Throwable ignored) {}
         return n;
+    }
+
+    /** Was er bij het starten van de app nog geen NFC (de app startte vóór de NFC-dienst, na een herstart van het toestel) */
+    boolean nfcMissingAtStart = false;
+
+    /**
+     * NFC kwam pas na de app (na een herstart van het toestel): de app start dan één keer opnieuw. Op een TC51 (0.0.24)
+     * werd de adapter zo wel gevonden en ging de lezer zonder fout aan, maar kwam er geen enkele tag binnen (ook niet via
+     * het vangnet), tot de app opnieuw startte; een app die start terwijl NFC al klaar is (zoals na een update) leest
+     * wel. Eén keer per opstart van het toestel (nfc_late_restart_boot, de opstarttijd), zodat het nooit blijft herstarten.
+     * @return true als de app nu opnieuw start
+     */
+    boolean restartOnceForNfc() {
+        long boot = (System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()) / 60000; // opstart, in minuten
+        long done = prefs.getLong("nfc_late_restart_boot", -1);
+        if (Math.abs(done - boot) <= 1) {
+            KioskLog.add(this, "NFC kwam later dan de app; de app is deze opstart al eens opnieuw gestart, dus niet nog eens");
+            return false;
+        }
+        prefs.edit().putLong("nfc_late_restart_boot", boot).commit();
+        KioskLog.add(this, "NFC kwam later dan de app: de app start één keer opnieuw (zoals na een update)");
+        handler.postDelayed(new Runnable() { public void run() { restartApp(); } }, 1000);
+        return true;
     }
 
     /** Heeft het toestel NFC (dan komt de adapter er vroeg of laat; zonder NFC wordt niet gezocht) */
@@ -804,6 +829,9 @@ public class MainActivity extends Activity {
     long lastTagTime = 0;
     String lastTagUid = "";
 
+    /** Of het eerste aanzetten van de lezer al in het logboek staat (één keer per start van de app) */
+    boolean nfcReaderLogged = false;
+
     /** De laatste fout bij het aanzetten van de lezer (in het logboek alleen als hij verandert) */
     String nfcLastError = "";
 
@@ -831,6 +859,8 @@ public class MainActivity extends Activity {
                 public void onTagDiscovered(Tag tag) { handleTag(tag); }
             }, flags, null);
             if (!nfcLastError.isEmpty()) KioskLog.add(this, "NFC-lezer weer aan");
+            else if (!nfcReaderLogged) KioskLog.add(this, "NFC-lezer aan" + (resumed ? "" : " (app niet op de voorgrond)"));
+            nfcReaderLogged = true;
             nfcLastError = "";
         } catch (Exception e) {
             nfcError("NFC-lezer aanzetten mislukt: " + e.getClass().getSimpleName() + (e.getMessage() != null ? " " + e.getMessage() : ""));
