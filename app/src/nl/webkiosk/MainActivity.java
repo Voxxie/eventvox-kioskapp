@@ -121,6 +121,9 @@ public class MainActivity extends Activity {
             KioskLog.add(this, "NFC nog niet beschikbaar bij het starten; later opnieuw");
             if (hasNfcFeature()) handler.postDelayed(nfcFind, NFC_FIND_MS);
         }
+        // Vlak na het opstarten van het toestel: één keer opnieuw starten zodra NFC er is (restartOnceForNfc)
+        nfcBootStart = android.os.SystemClock.elapsedRealtime() < NFC_BOOT_WINDOW_MS;
+        if (nfcBootStart && nfc != null) restartOnceForNfc();
         for (long s : NFC_STARTUP_SECONDS) handler.postDelayed(nfcStartup, s * 1000L);
         web = createWeb();
         handler.postDelayed(liveCheck, LIVE_CHECK_MS);
@@ -674,7 +677,7 @@ public class MainActivity extends Activity {
             nfc = findNfcAdapter();
             if (nfc != null) {
                 KioskLog.add(this, "NFC gevonden na het starten");
-                if (nfcMissingAtStart && restartOnceForNfc()) return nfc;
+                if ((nfcMissingAtStart || nfcBootStart) && restartOnceForNfc()) return nfc;
                 // Niemand anders zet de lezer dan aan als dit na de eerste twee minuten gebeurt
                 restartNfc("NFC gevonden");
             }
@@ -702,24 +705,38 @@ public class MainActivity extends Activity {
 
     /** Was er bij het starten van de app nog geen NFC (de app startte vóór de NFC-dienst, na een herstart van het toestel) */
     boolean nfcMissingAtStart = false;
+    /** Startte de app in de eerste minuten na het opstarten van het toestel */
+    boolean nfcBootStart = false;
+    static final long NFC_BOOT_WINDOW_MS = 5 * 60000;
+    /** Wachttijd voor die herstart: de NFC-dienst houdt na zijn eigen start pas bij welke app vooraan staat */
+    static final long NFC_BOOT_RESTART_DELAY_MS = 10000;
 
     /**
-     * NFC kwam pas na de app (na een herstart van het toestel): de app start dan één keer opnieuw. Op een TC51 (0.0.24)
-     * werd de adapter zo wel gevonden en ging de lezer zonder fout aan, maar kwam er geen enkele tag binnen (ook niet via
-     * het vangnet), tot de app opnieuw startte; een app die start terwijl NFC al klaar is (zoals na een update) leest
-     * wel. Eén keer per opstart van het toestel (nfc_late_restart_boot, de opstarttijd), zodat het nooit blijft herstarten.
+     * Vlak na het opstarten van het toestel (of als NFC pas na de app kwam) start de app één keer opnieuw, zodra NFC er
+     * is. Op een TC51 (0.0.24 en 0.0.25) ging de lezer na een herstart van het toestel zonder fout aan, ook als NFC er al
+     * was, maar kwam er geen enkele tag binnen (ook niet via het vangnet) tot de app opnieuw startte; na een update (de
+     * app start terwijl het toestel al draait) werkt NFC wel. Waarschijnlijk: Android's NFC-dienst neemt de lezer alleen
+     * aan van de app die vooraan staat, en houdt dat bij aan de hand van wijzigingen ná zijn eigen start (ForegroundUtils);
+     * de kiosk-app stond na het opstarten al vooraan vóór de NFC-dienst meekeek, en de lezer werd stil genegeerd. Een
+     * nieuwe start van de app (een wijziging die de dienst wél ziet) lost dat op.
+     * Eén keer per opstart van het toestel (nfc_late_restart_boot: de opstarttijd in minuten, nfc_late_restart_elapsed:
+     * de tijd sinds de opstart), zodat het nooit blijft herstarten.
      * @return true als de app nu opnieuw start
      */
     boolean restartOnceForNfc() {
-        long boot = (System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()) / 60000; // opstart, in minuten
-        long done = prefs.getLong("nfc_late_restart_boot", -1);
-        if (Math.abs(done - boot) <= 1) {
-            KioskLog.add(this, "NFC kwam later dan de app; de app is deze opstart al eens opnieuw gestart, dus niet nog eens");
+        long elapsed = android.os.SystemClock.elapsedRealtime();
+        long boot = (System.currentTimeMillis() - elapsed) / 60000; // opstart, in minuten
+        long doneBoot = prefs.getLong("nfc_late_restart_boot", -1);
+        long doneElapsed = prefs.getLong("nfc_late_restart_elapsed", 0);
+        // Dezelfde opstart: (bijna) dezelfde opstarttijd en de tijd sinds de opstart is verder dan bij die herstart
+        if (Math.abs(doneBoot - boot) <= 2 && elapsed >= doneElapsed) {
+            if (nfcMissingAtStart) KioskLog.add(this, "NFC kwam later dan de app; de app is deze opstart al eens opnieuw gestart, dus niet nog eens");
             return false;
         }
-        prefs.edit().putLong("nfc_late_restart_boot", boot).commit();
-        KioskLog.add(this, "NFC kwam later dan de app: de app start één keer opnieuw (zoals na een update)");
-        handler.postDelayed(new Runnable() { public void run() { restartApp(); } }, 1000);
+        prefs.edit().putLong("nfc_late_restart_boot", boot).putLong("nfc_late_restart_elapsed", elapsed).commit();
+        KioskLog.add(this, (nfcMissingAtStart ? "NFC kwam later dan de app" : "App gestart vlak na het opstarten van het toestel")
+            + ": de app start over " + (NFC_BOOT_RESTART_DELAY_MS / 1000) + " s één keer opnieuw, zodat NFC leest (zoals na een update)");
+        handler.postDelayed(new Runnable() { public void run() { restartApp(); } }, NFC_BOOT_RESTART_DELAY_MS);
         return true;
     }
 
