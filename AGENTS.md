@@ -170,7 +170,9 @@ in), dan vervalt de kopie. Verander die sleutelnaam nooit zonder de frontend mee
   opnieuw (`restartOnceForNfc()`, één keer per opstart: `nfc_late_restart_boot` + `nfc_late_restart_elapsed`): op een
   TC51 ging de lezer na een herstart van het toestel zonder fout aan, ook met NFC op tijd, maar kwam er geen tag binnen tot
   de app opnieuw startte (waarschijnlijk zag de NFC-dienst niet dat de app vooraan stond: die volgt alleen wijzigingen na
-  zijn eigen start). Het eerste
+  zijn eigen start). Tot die herstart blijft het opstartscherm staan (`bootHold`, `startBootHold()`, tekst via
+  `setSplashText()`; `loadHome()` doet dan niets): wachten op NFC hoogstens 30 s en alleen met NFC op het toestel, daarna
+  de herstart, en na de herstart nog 3 s (Android start het startscherm zelf, de geplande start vervangt dat). Het eerste
   aanzetten van de lezer staat in het logboek (*NFC-lezer aan*). Een mislukte start en *NFC staat uit* komen in het logboek (alleen als de
   fout verandert).
 - NFC-vangnet: naast reader mode staat `enableForegroundDispatch` aan (in `startNfcForced`, uit in `onPause`). Stond
@@ -214,7 +216,8 @@ pull request; houd hem groen en breid hem uit bij nieuw gedrag):
   `window.WifiQr`, en schermafbeeldingen op 360×640 maken.
 - **JavaScript die de app in de pagina zet** (batterij, trillen): in Chromium tegen de echte scanterminal van
   eventvox-frontend (`tests/browser/harness.mjs` daar: `startFrontend`, `mockApi`), met een nagebootste `WebKiosk`.
-- **Proef op Android** (`tests/android-test.sh`, workflow `android-test.yml`, bij elke PR die `app/` of `build.sh` raakt):
+- **Proef op Android** (`tests/android-test.sh`, workflow `android-test.yml`; altijd vóór een release via *Release maken*,
+  bij een PR die `app/` of `build.sh` raakt alleen met het label `android-proef` of met de hand):
   de APK in een Android 8.1-emulator (API 27, KVM op GitHub), met een testpagina via de intent-extra `url`. Gecontroleerd:
   alle methoden van `window.WebKiosk`, `getDeviceInfo()`/`getStatus()`/`getBattery()`/`getNetwork()`, de user agent,
   `navigator.getBattery()`/`vibrate()`. Schermafbeelding en logcat als artifact. Niet: NFC, DataWedge, device owner,

@@ -3,9 +3,12 @@ name: Proef op Android
 # De kiosk-app op een nagebootst Android 8.1-toestel (emulator, API 27, met KVM): de APK bouwen (met een tijdelijke
 # sleutel, niet de echte), installeren, een testpagina laten openen en controleren wat de app de pagina geeft
 # (window.WebKiosk volgens het contract, user agent, navigator.getBattery). Schermafbeelding en logcat als artifact.
-# Zie tests/android-test.sh. NFC, de scanner, device owner en de TC51 zelf test dit niet. Ook vóór elke release.
+# Zie tests/android-test.sh. NFC, de scanner, device owner en de TC51 zelf test dit niet.
+# Altijd vóór elke release (Release maken). Bij een pull request alleen op verzoek (de emulator kost zo'n 10 minuten):
+# geef de PR het label "android-proef", of start hem met de hand (Actions > Proef op Android > Run workflow).
 on:
   pull_request:
+    types: [labeled, synchronize, reopened]
     paths:
       - 'app/**'
       - build.sh
@@ -24,6 +27,11 @@ concurrency:
 
 jobs:
   android:
+    # Bij een pull request alleen met het label android-proef (een ander label toevoegen start hem niet)
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'android-proef') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'android-proef'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
