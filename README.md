@@ -83,6 +83,18 @@ de EventVOX-scanterminal (en elke site die op toetsaanslagen + Enter wacht) hoef
 - Beheerscherm > Scanner: status van het profiel, een testscan (gaat dan niet naar de website) en *Profiel opnieuw instellen*.
 
 
+## Scannen met de camera (toestel zonder scanner)
+Een Zebra of Sunmi zonder barcodescanner kan in de EventVOX-scanterminal scannen met de achtercamera (knop **Camera
+aan**). De app geeft de camera alleen aan de website uit de instellingen (`url`, dezelfde host, https); een andere site
+of de microfoon krijgt niets. Als device owner zet de app de cameratoestemming zelf aan; anders vraagt Android het één
+keer.
+- `WebKiosk.hasScanner()`: of het toestel een eigen scanner heeft. Op een Zebra vraagt de app DataWedge welke scanners
+  er zijn (DataWedge staat op elke Zebra, ook zonder scanmodule; alleen de camera telt niet). Op een Sunmi: de
+  scannerdienst (`com.sunmi.scanner`). Met een scanner toont de scanterminal (instelling *Automatisch*) geen cameraknop.
+- `WebKiosk.hasCamera()`: of er een camera is.
+- In EventVOX per terminal *Scannen met de camera*: Automatisch, Altijd of Nooit. Een oudere app (zonder `hasScanner()`)
+  geeft de pagina geen camera: werk de app bij.
+
 ## NFC
 De TC51 heeft NFC. WebView ondersteunt geen Web NFC, dus de app leest de tags zelf en geeft ze door aan de website.
 Instellen in `webkiosk.properties` (`nfc_mode`):
@@ -286,6 +298,8 @@ window.addEventListener('webkiosk-battery', e => console.log(e.detail));   // bi
 
 WebKiosk.getSerial();                    // "18123522501234"
 JSON.parse(WebKiosk.getDeviceInfo());    // { serial, model, manufacturer, android, sdk, build, appVersion }
+WebKiosk.hasScanner();                   // true: eigen barcodescanner (DataWedge, Sunmi)
+WebKiosk.hasCamera();                    // true: een camera (scannen met de camera)
 ```
 
 ## Gedrag

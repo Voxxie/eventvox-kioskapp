@@ -77,4 +77,21 @@ public final class Policies {
             return false;
         }
     }
+
+    /** Een scanner uit DataWedge (ENUMERATE_SCANNERS) die eigenlijk de camera is: INTERNAL_CAMERA, "Camera Scanner" */
+    public static boolean scannerIsCamera(String id, String name) {
+        String s = ((id == null ? "" : id) + " " + (name == null ? "" : name)).toUpperCase(java.util.Locale.ROOT);
+        return s.contains("CAMERA");
+    }
+
+    /**
+     * Mag deze pagina de camera (getUserMedia)? Alleen de website uit de instellingen: dezelfde host als url (met
+     * {serial} e.d. erin) en via https; nooit een andere site die in de WebView terechtkomt
+     */
+    public static boolean cameraAllowed(String homeUrl, String originScheme, String originHost) {
+        if (homeUrl == null || originHost == null || originHost.isEmpty()) return false;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://(?:[^/?#@]*@)?([^/?#:]+)").matcher(homeUrl.trim());
+        if (!m.find()) return false;
+        return m.group(1).equalsIgnoreCase(originHost) && "https".equalsIgnoreCase(originScheme);
+    }
 }

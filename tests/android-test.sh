@@ -34,7 +34,7 @@ PAGE = b'''<!doctype html><meta charset="utf-8"><meta name="viewport" content="w
 <div style="font-size:28px;font-weight:bold">EventVOX-Webkiosk op Android</div><div id="s" style="margin-top:16px">wacht op WebKiosk...</div>
 <script>
 var METHODS = ['nfcAvailable', 'nfcEnabled', 'getBattery', 'getWifi', 'getNetwork', 'getSerial', 'getDeviceInfo', 'vibrate',
-  'getStatus', 'requestDiagnostics', 'command', 'applySettings', 'setAdminKey', 'setWifiProfiles'];
+  'getStatus', 'requestDiagnostics', 'command', 'applySettings', 'setAdminKey', 'setWifiProfiles', 'hasScanner', 'hasCamera'];
 function parse(s) { try { return JSON.parse(s); } catch (e) { return { unparsable: String(s) }; } }
 function send(r) {
   var x = new XMLHttpRequest();
@@ -52,6 +52,8 @@ function run() {
   r.battery = parse(WebKiosk.getBattery());
   r.network = parse(WebKiosk.getNetwork());
   r.nfcAvailable = WebKiosk.nfcAvailable();
+  r.hasScanner = WebKiosk.hasScanner();
+  r.hasCamera = WebKiosk.hasCamera();
   document.getElementById('s').textContent = (r.info.model || '?') + ' - ' + r.serial;
   if (!r.hasGetBattery) { send(r); return; }
   navigator.getBattery().then(function (b) { r.navBattery = { level: b.level, charging: b.charging }; send(r); },
@@ -128,6 +130,9 @@ check('uplink' in network, 'getNetwork() heeft uplink (%s)' % network.get('uplin
 check(r.get('hasGetBattery') and isinstance(r.get('navBattery'), dict) and 'level' in r['navBattery'],
       'navigator.getBattery() van de app geeft een accu (%s)' % r.get('navBattery'))
 check(r.get('hasVibrate'), 'navigator.vibrate() bestaat')
+# Scannen met de camera: de emulator heeft geen DataWedge en geen Sunmi-scanner
+check(r.get('hasScanner') is False, 'hasScanner() is false zonder DataWedge of Sunmi-scanner (%s)' % r.get('hasScanner'))
+check(isinstance(r.get('hasCamera'), bool), 'hasCamera() geeft true of false (%s)' % r.get('hasCamera'))
 # De WebView: getStatus().webview is de Chrome-versie uit de user agent; onder Chrome 80 een melding op het scherm
 m = re.search(r'Chrome/([0-9.]+)', r.get('userAgent', ''))
 chrome = m.group(1) if m else ''
