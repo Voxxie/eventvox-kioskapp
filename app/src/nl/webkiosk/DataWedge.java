@@ -3,6 +3,7 @@ package nl.webkiosk;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import java.util.ArrayList;
 
 /**
  * Zebra DataWedge via zijn intent-API (DataWedge 6.4+; een TC51 heeft 7 of hoger): een eigen profiel voor deze app,
@@ -22,6 +23,41 @@ public class DataWedge {
     /** True als DataWedge op dit toestel staat */
     public static boolean installed(Context c) {
         try { c.getPackageManager().getPackageInfo(PKG, 0); return true; } catch (Exception e) { return false; }
+    }
+
+    /** Het antwoord op ENUMERATE_SCANNERS (RESULT_ACTION): een lijst van bundels met SCANNER_NAME en SCANNER_IDENTIFIER */
+    public static final String RESULT_SCANNERS = "com.symbol.datawedge.api.RESULT_ENUMERATE_SCANNERS";
+
+    /** Welke scanners het toestel heeft; het antwoord komt als RESULT_ACTION met RESULT_SCANNERS */
+    public static void enumerateScanners(Context c) {
+        Intent i = new Intent(API);
+        i.setPackage(PKG);
+        i.putExtra("com.symbol.datawedge.api.ENUMERATE_SCANNERS", "");
+        c.sendBroadcast(i);
+    }
+
+    /** Het aantal scanners in het antwoord dat geen camera is (een Zebra zonder scanmodule meldt alleen de camera) */
+    public static int realScanners(Intent result) {
+        int n = 0;
+        try {
+            Bundle extras = result.getExtras();
+            Object raw = extras == null ? null : extras.get(RESULT_SCANNERS);
+            Object[] list = raw instanceof ArrayList ? ((ArrayList<?>) raw).toArray() : raw instanceof Object[] ? (Object[]) raw : null;
+            if (list == null) return -1;
+            for (Object o : list) {
+                if (!(o instanceof Bundle)) continue;
+                Bundle b = (Bundle) o;
+                if (!Policies.scannerIsCamera(b.getString("SCANNER_IDENTIFIER"), b.getString("SCANNER_NAME"))) n++;
+            }
+        } catch (Exception e) {
+            return -1;
+        }
+        return n;
+    }
+
+    /** De scannerdienst van een Sunmi (L2s, V2s met scanner) */
+    public static boolean sunmiScanner(Context c) {
+        try { c.getPackageManager().getPackageInfo("com.sunmi.scanner", 0); return true; } catch (Exception e) { return false; }
     }
 
     /** Profiel aanmaken (als het er niet is) en instellen; de uitslag komt als RESULT_ACTION met COMMAND_IDENTIFIER. */

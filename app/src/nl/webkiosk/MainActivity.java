@@ -242,6 +242,13 @@ public class MainActivity extends Activity {
             @Override public void onGeolocationPermissionsShowPrompt(String o, GeolocationPermissions.Callback cb) {
                 cb.invoke(o, true, false);
             }
+            /** De camera (getUserMedia) alleen voor de eigen website; nooit de microfoon of een andere site */
+            @Override public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(new Runnable() { public void run() { cameraRequest(request); } });
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingCamera == request) pendingCamera = null;
+            }
         });
 
         w.addJavascriptInterface(new Object() {
@@ -280,6 +287,13 @@ public class MainActivity extends Activity {
             }
             /** Wifi-netwerken uit EventVOX (admin-tenant): { version, networks: [{ ssid, security, password, hidden, priority }] } */
             @JavascriptInterface public void setWifiProfiles(final String json) { runOnUiThread(new Runnable() { public void run() { applyEventvoxWifi(json); } }); }
+            /**
+             * Of het toestel een eigen barcodescanner heeft (DataWedge met een scanner die geen camera is, of de
+             * scannerdienst van een Sunmi): de scanterminal toont dan geen cameraknop (instelling camera=auto)
+             */
+            @JavascriptInterface public boolean hasScanner() { return deviceHasScanner(); }
+            /** Of het toestel een camera heeft (voor scannen met de camera) */
+            @JavascriptInterface public boolean hasCamera() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY); }
             @JavascriptInterface public String getDeviceInfo() {
                 JSONObject o = new JSONObject();
                 try {
@@ -468,6 +482,9 @@ public class MainActivity extends Activity {
                 // GPS voor "Zoek mij" (alleen dan wordt de locatie bepaald)
                 dpm.setPermissionGrantState(admin, getPackageName(),
                     android.Manifest.permission.ACCESS_FINE_LOCATION, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED);
+                // de camera voor scannen in de scanterminal (alleen de eigen website krijgt hem, cameraRequest)
+                dpm.setPermissionGrantState(admin, getPackageName(),
+                    android.Manifest.permission.CAMERA, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED);
                 dpm.setStatusBarDisabled(admin, true);
                 dpm.setKeyguardDisabled(admin, true);
             }
@@ -587,6 +604,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
+        if (rc == CAMERA_REQUEST) { cameraPermissionResult(r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED); return; }
         readFileConfig();
         loadHome();
     }
@@ -1997,6 +2015,55 @@ public class MainActivity extends Activity {
         for (KeyEvent k : keys) routeKey(k);
     }
 
+    // ---------- camera (scannen in de scanterminal) ----------
+
+    static final int CAMERA_REQUEST = 2;
+    PermissionRequest pendingCamera;
+
+    /**
+     * De pagina vraagt de camera (getUserMedia). Alleen de video en alleen voor de website uit de instellingen (dezelfde
+     * host als url, https; Policies.cameraAllowed): een andere site, of de microfoon, krijgt niets. Heeft de app zelf nog geen toestemming (geen device
+     * owner, Android 6+), dan vraagt Android het één keer.
+     */
+    void cameraRequest(PermissionRequest request) {
+        Uri origin = request.getOrigin();
+        boolean video = false;
+        for (String r : request.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) video = true;
+        boolean own = origin != null && Policies.cameraAllowed(homeUrl(), origin.getScheme(), origin.getHost());
+        if (!video || !own) {
+            KioskLog.add(this, "Camera geweigerd voor " + (origin == null ? "?" : origin.getHost()) + (video ? "" : " (geen video)"));
+            request.deny();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            if (pendingCamera != null) pendingCamera.deny();
+            pendingCamera = request;
+            requestPermissions(new String[]{android.Manifest.permission.CAMERA}, CAMERA_REQUEST);
+            return;
+        }
+        request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+    }
+
+    void cameraPermissionResult(boolean granted) {
+        PermissionRequest r = pendingCamera;
+        pendingCamera = null;
+        if (r == null) return;
+        if (granted) r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        else { KioskLog.add(this, "Camera: geen toestemming van Android"); r.deny(); }
+    }
+
+    /** -1: nog niet bekend; anders het aantal scanners van DataWedge die geen camera zijn (ENUMERATE_SCANNERS) */
+    int dwScanners() { return prefs.getInt("dw_scanners", -1); }
+
+    /**
+     * Een eigen barcodescanner: een Zebra waar DataWedge een scanner meldt die geen camera is (DataWedge staat op elke
+     * Zebra, ook zonder scanmodule; zolang zijn antwoord er niet is: wel een scanner), of een Sunmi met de scannerdienst
+     */
+    boolean deviceHasScanner() {
+        if (DataWedge.installed(this)) return dwScanners() != 0;
+        return DataWedge.sunmiScanner(this);
+    }
+
     // ---------- scanner (DataWedge) ----------
 
     /** scan_mode: keyboard (typen + Enter, standaard), event (alleen JavaScript-event webkiosk-scan), both, off */
@@ -2010,6 +2077,7 @@ public class MainActivity extends Activity {
 
     void setupDataWedge() {
         if (!DataWedge.installed(this)) { prefs.edit().putString("dw_status", "DataWedge niet gevonden (geen Zebra?)").apply(); return; }
+        DataWedge.enumerateScanners(this); // ook met datawedge=off: alleen een vraag, verandert niets
         if (!manageDataWedge()) { prefs.edit().putString("dw_status", "Niet door de app ingesteld: DataWedge gebruikt zijn eigen profielen").apply(); return; }
         dwFailed = 0;
         prefs.edit().putString("dw_status", "Profiel " + DataWedge.PROFILE + " wordt ingesteld…").apply();
@@ -2028,6 +2096,14 @@ public class MainActivity extends Activity {
 
     void onDataWedge(Intent i) {
         if (DataWedge.RESULT_ACTION.equals(i.getAction())) {
+            if (i.hasExtra(DataWedge.RESULT_SCANNERS)) {
+                int n = DataWedge.realScanners(i);
+                if (n != dwScanners()) {
+                    prefs.edit().putInt("dw_scanners", n).apply();
+                    KioskLog.add(this, n == 0 ? "DataWedge: geen barcodescanner (alleen de camera)" : "DataWedge: " + n + " barcodescanner(s)");
+                }
+                return;
+            }
             String id = i.getStringExtra("COMMAND_IDENTIFIER");
             if (id == null || !id.startsWith("webkiosk-")) return;
             if (!"SUCCESS".equals(i.getStringExtra("RESULT"))) {

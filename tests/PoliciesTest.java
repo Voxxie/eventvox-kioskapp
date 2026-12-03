@@ -50,7 +50,21 @@ public class PoliciesTest {
         same(true, Policies.webViewTooOld("com.android.webview 61.0.3163.98"), "Chrome 61 (Android 8.1 af fabriek) is te oud");
         same(false, Policies.webViewTooOld("onbekend"), "onbekend: geen melding");
 
+        // Scannen met de camera: welke scanners van DataWedge echt een scanner zijn, en welke site de camera krijgt
+        same(true, Policies.scannerIsCamera("INTERNAL_CAMERA", "Camera Scanner"), "de camera van een Zebra");
+        same(false, Policies.scannerIsCamera("INTERNAL_IMAGER", "2D Barcode Imager"), "de scanmodule");
+        same(false, Policies.scannerIsCamera("BLUETOOTH_SSI", "RS6000 Bluetooth Scanner"), "een ringscanner");
+        same(false, Policies.scannerIsCamera(null, null), "onbekend telt als scanner");
+        String home = "https://eventvox.nl/scanterminal/?serial={serial}";
+        same(true, Policies.cameraAllowed(home, "https", "eventvox.nl"), "de scanterminal");
+        same(true, Policies.cameraAllowed(home, "https", "EventVOX.nl"), "hoofdletters");
+        same(false, Policies.cameraAllowed(home, "https", "evil.example"), "een andere site");
+        same(false, Policies.cameraAllowed(home, "https", "eventvox.nl.evil.example"), "een site die zo begint");
+        same(false, Policies.cameraAllowed(home, "http", "eventvox.nl"), "zonder https");
+        same(false, Policies.cameraAllowed("https://user@eventvox.nl/", "https", "user"), "geen gebruikersnaam als host");
+        same(false, Policies.cameraAllowed("", "https", "eventvox.nl"), "geen url");
+
         if (failed > 0) System.exit(1);
-        System.out.println("ok   Policies: update op een rustig moment (lader/nacht/24 uur), crashes in het logboek, WebView oud genoeg");
+        System.out.println("ok   Policies: update op een rustig moment (lader/nacht/24 uur), crashes in het logboek, WebView oud genoeg, camera alleen voor de eigen site");
     }
 }
