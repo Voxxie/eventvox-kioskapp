@@ -41,7 +41,8 @@ en maakt de app device owner; de app neemt adres, PIN en kanaal één keer over 
 3. Windows: dubbelklik `provision.bat` (adb uit Google *platform-tools* moet in PATH of in de map staan).
    Linux/Mac: `./provision.sh` of `./provision.sh https://andere.url`.
 
-Het script installeert de app, zet de config op `/sdcard/webkiosk.properties`, maakt de app device owner en start hem.
+Het script installeert de app, zet de config op `/sdcard/webkiosk.properties`, maakt de app device owner, zet NFC aan
+en start hem.
 Daarna: statusbalk uit, home/recent-knoppen werken niet, de app start na een herstart vanzelf, schermvergrendeling uit.
 USB-foutopsporing kun je daarna weer uitzetten.
 Play Protect hoeft niet uit: het script zet alleen de controle van installaties via USB tijdens het installeren uit
@@ -124,6 +125,15 @@ Je kunt alles testen met `nfc-test.html`.
 - Standaard piept Android niet bij een tag: je hoort alleen het geluid van de website (de scanterminal laat al horen of
   de scan goed of fout is). De piep weer aan: `nfc_sound=true` (Beheermenu > NFC > *Piep van Android bij een tag*, of
   via EventVOX). Een tag via het vangnet (zie hieronder) piept altijd.
+
+### NFC staat uit op het toestel
+Op sommige toestellen (zoals een Sunmi) staat NFC standaard uit. Het provision-script zet het aan (`svc nfc enable`) en
+geeft de app toestemming om het zelf weer aan te zetten (`pm grant nl.webkiosk android.permission.WRITE_SECURE_SETTINGS`;
+die toestemming kan alleen via USB, ook een device owner kan hem niet geven). Staat NFC daarna toch uit, dan zet de app
+het zelf aan (in het logboek: *NFC stond uit op het toestel; de app heeft het aangezet*), behalve met `nfc_mode=off`.
+Een toestel dat al ingericht is: sluit het aan en start het provision-script opnieuw, of alleen
+`adb shell pm grant nl.webkiosk android.permission.WRITE_SECURE_SETTINGS`. Zonder die toestemming (bijvoorbeeld ingericht
+met een QR-code): Beheermenu > NFC > *NFC in Android*.
 
 ### NFC na slaapstand
 Op Android (ook Zebra) stopt NFC soms na slaapstand: na scherm-uit/aan is de *reader mode* van de app niet meer actief.

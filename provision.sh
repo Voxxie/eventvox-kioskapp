@@ -30,6 +30,9 @@ for S in $DEVICES; do
   adb -s "$S" push "$CFG" /sdcard/webkiosk.properties
   adb -s "$S" shell dpm set-device-owner nl.webkiosk/.AdminReceiver \
     || echo "!! Device owner mislukt op $S: verwijder eerst alle accounts (Instellingen > Accounts) of doe een fabrieksreset."
+  # NFC aan (staat op sommige toestellen, zoals een Sunmi, standaard uit) en de app mag het zelf weer aanzetten
+  adb -s "$S" shell pm grant nl.webkiosk android.permission.WRITE_SECURE_SETTINGS || echo "   (kon de app NFC niet laten aanzetten)"
+  adb -s "$S" shell svc nfc enable >/dev/null 2>&1
   adb -s "$S" shell am start -n nl.webkiosk/.MainActivity
   if grep -qE '^wifi\.[0-9]+\.password=.' "$CFG"; then
     # wifi-wachtwoorden niet op de opslag laten staan: de app heeft ze dan al overgenomen
