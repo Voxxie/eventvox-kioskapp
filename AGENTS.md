@@ -178,6 +178,9 @@ in), dan vervalt de kopie. Verander die sleutelnaam nooit zonder de frontend mee
   de herstart, en na de herstart nog 3 s (Android start het startscherm zelf, de geplande start vervangt dat). Het eerste
   aanzetten van de lezer staat in het logboek (*NFC-lezer aan*). Een mislukte start en *NFC staat uit* komen in het logboek (alleen als de
   fout verandert).
+- NFC uit op het toestel (een Sunmi: standaard uit): `switchNfcOn()` zet het aan via de verborgen `NfcAdapter.enable()`
+  (reflectie), alleen met `WRITE_SECURE_SETTINGS` (alleen te geven via adb: `provision.*` doet `pm grant` en
+  `svc nfc enable`; ook een device owner kan het niet), hoogstens elke 30 s, nooit bij `nfc_mode=off`.
 - NFC-vangnet: naast reader mode staat `enableForegroundDispatch` aan (in `startNfcForced`, uit in `onPause`). Stond
   reader mode toch niet aan (het toestel piept, de pagina krijgt niets), dan komt de tag via `onNewIntent`
   (`tagFromAndroid`) alsnog in `handleTag`, en gaat de lezer opnieuw aan. Geen UID in het logboek.

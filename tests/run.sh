@@ -18,7 +18,7 @@ check() { grep -q "$1" <<<"$BADGING" || { echo "FOUT: $2"; exit 1; }; echo "ok  
 check "package: name='nl.webkiosk'" "pakketnaam nl.webkiosk (nooit wijzigen)"
 check "versionName='0.0.0-dev'" "lokale build is 0.0.0-dev"
 check "sdkVersion:'21'" "minSdkVersion 21 (Android 8.1 blijft ondersteund)"
-for perm in INTERNET NFC VIBRATE ACCESS_WIFI_STATE CHANGE_WIFI_STATE ACCESS_FINE_LOCATION RECEIVE_BOOT_COMPLETED CAMERA; do
+for perm in INTERNET NFC VIBRATE ACCESS_WIFI_STATE CHANGE_WIFI_STATE ACCESS_FINE_LOCATION RECEIVE_BOOT_COMPLETED CAMERA WRITE_SECURE_SETTINGS; do
     check "android.permission.$perm'" "toestemming $perm"
 done
 FILES="$(unzip -l "$TMP/test.apk")"

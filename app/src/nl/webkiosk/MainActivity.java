@@ -933,7 +933,10 @@ public class MainActivity extends Activity {
 
     void startNfcForced() {
         if (nfcAdapter() == null) return;
-        if (!nfcOn()) { nfcError("NFC staat uit op het toestel"); return; } // NFC aan: ACTION_ADAPTER_STATE_CHANGED start hem
+        if (!nfcOn()) { // NFC aan: ACTION_ADAPTER_STATE_CHANGED start hem
+            if (!switchNfcOn()) nfcError("NFC staat uit op het toestel");
+            return;
+        }
         int flags = NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B | NfcAdapter.FLAG_READER_NFC_F
                   | NfcAdapter.FLAG_READER_NFC_V | NfcAdapter.FLAG_READER_NFC_BARCODE;
         // Sneller: Android zoekt dan niet eerst naar tekst of een URL op de tag (NDEF) voordat de app de tag krijgt.
@@ -967,6 +970,34 @@ public class MainActivity extends Activity {
         if (text.equals(nfcLastError)) return;
         nfcLastError = text;
         KioskLog.add(this, text);
+    }
+
+    long nfcSwitchAt = 0;
+
+    /**
+     * NFC zelf aanzetten als het op het toestel uit staat (op sommige toestellen, zoals een Sunmi, staat het standaard uit).
+     * Android laat dat alleen toe met WRITE_SECURE_SETTINGS; die geeft alleen adb (provision-script:
+     * pm grant nl.webkiosk android.permission.WRITE_SECURE_SETTINGS), ook een device owner kan dat niet. NfcAdapter.enable()
+     * is verborgen (systeem-API), dus via reflectie. Hoogstens elke 30 s een poging; het aangaan meldt Android met
+     * ACTION_ADAPTER_STATE_CHANGED, en dan gaat de lezer aan. Niet bij nfc_mode=off (startNfc() komt dan niet hier).
+     */
+    boolean switchNfcOn() {
+        NfcAdapter n = nfcAdapter();
+        if (n == null) return false;
+        if (checkCallingOrSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != PackageManager.PERMISSION_GRANTED) return false;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (nfcSwitchAt != 0 && now - nfcSwitchAt < 30000) return true;
+        nfcSwitchAt = now;
+        try {
+            Object ok = NfcAdapter.class.getMethod("enable").invoke(n);
+            if (Boolean.FALSE.equals(ok)) { nfcError("NFC stond uit; aanzetten lukte niet"); return true; }
+            KioskLog.add(this, "NFC stond uit op het toestel; de app heeft het aangezet");
+            nfcLastError = "";
+            return true;
+        } catch (Exception e) {
+            nfcError("NFC stond uit; aanzetten lukte niet (" + e.getClass().getSimpleName() + ")");
+            return true;
+        }
     }
 
     /** Moet de inhoud van de tag (NDEF: tekst of URL) gelezen worden? */

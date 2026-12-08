@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- Scannen met de camera in de scanterminal (een Zebra of Sunmi zonder scanner); alleen voor de eigen website -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- NFC zelf aanzetten als het uit staat (switchNfcOn); alleen te geven via adb (provision-script: pm grant) -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />

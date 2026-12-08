@@ -28,6 +28,9 @@ adb -s %1 install -r webkiosk.apk || (
 if "%OLDVERIFY%"=="" (adb -s %1 shell settings delete global verifier_verify_adb_installs >nul) else if "%OLDVERIFY%"=="null" (adb -s %1 shell settings delete global verifier_verify_adb_installs >nul) else (adb -s %1 shell settings put global verifier_verify_adb_installs %OLDVERIFY%)
 adb -s %1 push webkiosk.properties /sdcard/webkiosk.properties
 adb -s %1 shell dpm set-device-owner nl.webkiosk/.AdminReceiver || echo !! Device owner mislukt op %1: verwijder eerst alle accounts of doe een fabrieksreset.
+REM NFC aan (staat op sommige toestellen, zoals een Sunmi, standaard uit) en de app mag het zelf weer aanzetten
+adb -s %1 shell pm grant nl.webkiosk android.permission.WRITE_SECURE_SETTINGS || echo    (kon de app NFC niet laten aanzetten)
+adb -s %1 shell svc nfc enable >nul 2>&1
 adb -s %1 shell am start -n nl.webkiosk/.MainActivity
 findstr /R /C:"^wifi\.[0-9]*\.password=." webkiosk.properties >nul && (
   REM wifi-wachtwoorden niet op de opslag laten staan: de app heeft ze dan al overgenomen
