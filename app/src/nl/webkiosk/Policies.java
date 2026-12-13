@@ -21,6 +21,19 @@ public final class Policies {
      * @param hour het uur van de dag (0-23)
      */
     public static String installWaitReason(long idleMs, long sinceScanMs, long pendingMs, boolean charging, int hour) {
+        return installWaitReason(false, idleMs, sinceScanMs, pendingMs, charging, hour);
+    }
+
+    /** Wat installWaitReason() geeft als er geen wifi of netwerkkabel is */
+    public static final String WAIT_FOR_WIFI = "alleen via wifi of de netwerkkabel (nu mobiel internet)";
+
+    /**
+     * Zoals installWaitReason() hierboven, en via mobiel internet nooit automatisch (de bundel is duur of beperkt),
+     * ook niet na 24 uur wachten: alleen met update_mobile. Nu bijwerken (beheerscherm, EventVOX) kan wel.
+     * @param mobileOnly het toestel heeft nu alleen mobiel internet en update_mobile staat uit
+     */
+    public static String installWaitReason(boolean mobileOnly, long idleMs, long sinceScanMs, long pendingMs, boolean charging, int hour) {
+        if (mobileOnly) return WAIT_FOR_WIFI;
         if (idleMs >= 0 && idleMs < IDLE_BEFORE_INSTALL_MS) return "het toestel wordt gebruikt";
         if (sinceScanMs >= 0 && sinceScanMs < NO_SCAN_BEFORE_INSTALL_MS) return "minder dan een uur na de laatste scan";
         if (pendingMs >= UPDATE_WAIT_MAX_MS) return null;

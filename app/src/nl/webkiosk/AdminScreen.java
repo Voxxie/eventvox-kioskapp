@@ -129,6 +129,7 @@ final class AdminScreen {
         st.put("nfc_read_ndef", a.prefs.getBoolean("nfc_read_ndef", false));
         st.put("nfc_refresh_seconds", a.prefs.getInt("nfc_refresh_seconds", 0));
         st.put("auto_update", a.prefs.getBoolean("auto_update", true));
+        st.put("update_mobile", a.prefs.getBoolean("update_mobile", false));
         st.put("update_check_hours", a.prefs.getInt("update_check_hours", 0));
         st.put("keep_screen_on", a.prefs.getBoolean("keep_screen_on", false));
         st.put("reload_minutes", a.prefs.getInt("reload_minutes", 0));
@@ -244,7 +245,7 @@ final class AdminScreen {
     }
 
     static final java.util.List<String> STRING_KEYS = java.util.Arrays.asList("nfc_mode", "nfc_uid_format", "nfc_keyboard_value", "scan_mode", "datawedge", "update_channel", "orientation");
-    static final java.util.List<String> BOOL_KEYS = java.util.Arrays.asList("nfc_send_enter", "nfc_sound", "nfc_read_ndef", "auto_update", "keep_screen_on", "ignore_ssl_errors", "vibrate", "nightly_reload");
+    static final java.util.List<String> BOOL_KEYS = java.util.Arrays.asList("nfc_send_enter", "nfc_sound", "nfc_read_ndef", "auto_update", "update_mobile", "keep_screen_on", "ignore_ssl_errors", "vibrate", "nightly_reload");
     static final java.util.List<String> INT_KEYS = java.util.Arrays.asList("nfc_refresh_seconds", "update_check_hours", "reload_minutes", "menu_taps", "volume_lock", "dim_minutes", "dim_level", "nightly_hour", "low_battery");
 
     /** Eén instelling opslaan en toepassen; geeft een foutmelding of null. */

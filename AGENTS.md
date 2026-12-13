@@ -95,7 +95,7 @@ Sleutels: `url` (met `{serial}`, `{version}`, `{model}`), `pin`, `menu_taps`, `k
 `ignore_ssl_errors`, `nfc_mode`, `nfc_uid_format`, `nfc_keyboard_value`, `nfc_send_enter`, `nfc_debounce_ms`,
 `nfc_refresh_seconds`, `volume_lock`, `dim_minutes`, `dim_level`, `nightly_reload`, `nightly_hour`, `low_battery`,
 `orientation`, `update_channel`, `nfc_sound`, `nfc_read_ndef`,
-`auto_update`, `update_check_hours`, `update_url`, `wifi.N.ssid|password|security|hidden|priority`,
+`auto_update`, `update_mobile`, `update_check_hours`, `update_url`, `wifi.N.ssid|password|security|hidden|priority`,
 `wifi_remove_others`, `wifi_lockdown`, `wifi_qr`, `datawedge`, `scan_mode`, `vibrate`.
 Een nieuwe sleutel: standaardwaarde in de code, inlezen in `readFileConfig()`, tonen/wijzigen in `adminState()` en
 `applySetting()` (`AdminScreen`) (lijsten `STRING_KEYS`/`BOOL_KEYS`/`INT_KEYS`), in `webkiosk.properties` en in de README.
@@ -154,7 +154,7 @@ in), dan vervalt de kopie. Verander die sleutelnaam nooit zonder de frontend mee
   op de standaard 1234, dan eerst een eigen PIN kiezen (1234 wordt geweigerd). Sluit na 3 min zonder aanraking.
 - Updates: 1 minuut na de start en handmatig (`update_check_hours` = 0). Automatisch installeren (`Policies.installWaitReason()`)
   pas na 2 minuten zonder aanraking, een uur zonder scan of tag (`lastScanWallAt`: NFC, DataWedge, Enter van een
-  toetsenbord-scanner), en aan de lader of 's nachts (00–06); wacht hij al 24 uur, dan zonder lader/nacht. Waarom hij
+  toetsenbord-scanner), en aan de lader of 's nachts (00–06); wacht hij al 24 uur, dan zonder lader/nacht. Via mobiel internet nooit automatisch (ook niet na 24 uur), alleen met `update_mobile`. Waarom hij
   wacht staat in `update_last_result` (*nieuw: x (wacht: …)*). `updateNow()` en *Nu installeren* wachten niet.
   Een installatie die loopt houdt `updateBusy` aan tot Android de app vervangt (hoogstens 3 min, `updateBusyReset`): een
   tweede installatie van dezelfde versie liet de app drie keer kort na elkaar starten, waarna NFC niet las.

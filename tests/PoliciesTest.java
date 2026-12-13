@@ -12,6 +12,9 @@ public class PoliciesTest {
     public static void main(String[] args) {
         // Update: wanneer wel, wanneer niet
         same(null, Policies.installWaitReason(-1, -1, 0, true, 14), "nog nooit aangeraakt of gescand, aan de lader");
+        same(Policies.WAIT_FOR_WIFI, Policies.installWaitReason(true, -1, -1, 0, true, 14), "alleen mobiel internet");
+        same(Policies.WAIT_FOR_WIFI, Policies.installWaitReason(true, 5 * MIN, 2 * HOUR, 30 * HOUR, false, 14), "mobiel, ook na 24 uur wachten");
+        same(null, Policies.installWaitReason(false, 5 * MIN, 2 * HOUR, 0, true, 14), "wifi of mobiel toegestaan");
         same(null, Policies.installWaitReason(5 * MIN, 2 * HOUR, 0, true, 14), "rustig en aan de lader");
         same(null, Policies.installWaitReason(5 * MIN, 2 * HOUR, 0, false, 3), "rustig en 's nachts");
         same("het toestel wordt gebruikt", Policies.installWaitReason(30000, 2 * HOUR, 0, true, 14), "net aangeraakt");
