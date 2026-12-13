@@ -353,7 +353,7 @@ public class MainActivity extends Activity {
             if (uu != null) e.putString("update_url", uu.trim());
             String au = p.getProperty("auto_update");
             if (au != null) e.putBoolean("auto_update", Boolean.parseBoolean(au.trim()));
-            for (String key : new String[]{"nightly_reload", "nfc_sound", "nfc_read_ndef"}) {
+            for (String key : new String[]{"nightly_reload", "nfc_sound", "nfc_read_ndef", "update_mobile"}) {
                 String v = p.getProperty(key);
                 if (v != null) e.putBoolean(key, Boolean.parseBoolean(v.trim()));
             }
@@ -2303,7 +2303,8 @@ public class MainActivity extends Activity {
      * Een automatische update niet midden in een evenement: de terminal is tijdens het installeren even weg. Pas als
      * het toestel 2 minuten niet aangeraakt is, er een uur geen scan of tag was, en het aan de lader hangt of het
      * nacht is (00:00-06:00). Wacht een update al 24 uur, dan is de lader of de nacht niet meer nodig (een toestel dat
-     * nooit aan de lader gaat, krijgt hem ook). Nu bijwerken (EventVOX of het beheerscherm) installeert altijd meteen.
+     * nooit aan de lader gaat, krijgt hem ook). Via mobiel internet nooit automatisch (alleen met update_mobile). Nu
+     * bijwerken (EventVOX of het beheerscherm) installeert altijd meteen, ook via mobiel internet.
      */
     /** Laatste scan of tag (System.currentTimeMillis), 0: nog geen */
     volatile long lastScanWallAt = 0;
@@ -2315,7 +2316,9 @@ public class MainActivity extends Activity {
         long now = System.currentTimeMillis();
         boolean charging = !"none".equals(batteryNow().optString("plugged", "none"));
         int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        return Policies.installWaitReason(lastTouch == 0 ? -1 : SystemClock.uptimeMillis() - lastTouch,
+        // Via mobiel internet niet automatisch (standaard): handmatig (Nu bijwerken, Nu installeren) wel
+        boolean mobileOnly = "mobile".equals(uplink()) && !prefs.getBoolean("update_mobile", false);
+        return Policies.installWaitReason(mobileOnly, lastTouch == 0 ? -1 : SystemClock.uptimeMillis() - lastTouch,
             lastScanWallAt == 0 ? -1 : now - lastScanWallAt, now - updatePendingSince, charging, hour);
     }
 

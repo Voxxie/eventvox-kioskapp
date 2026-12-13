@@ -336,11 +336,14 @@ De app controleert die **1 minuut na het starten** en wanneer je in het beheerme
   **2 minuten niet aangeraakt**, er was **een uur geen scan of tag**, en het hangt **aan de lader** of het is
   **nacht** (00:00–06:00). Wacht een update al 24 uur, dan is de lader of de nacht niet meer nodig. Waarop hij wacht,
   staat bij Updates in het beheermenu en in EventVOX (*nieuw: 0.0.22 (wacht: …)*);
-- **Nu installeren** (beheermenu) of **Bijwerken** (EventVOX) installeert altijd meteen;
+- installeert hij automatisch **alleen via wifi of de netwerkkabel**, niet via mobiel internet (4G/5G): dan wacht hij
+  (*wacht: alleen via wifi of de netwerkkabel*) tot er weer wifi is. Mag het ook mobiel, zet dan in het beheermenu
+  bij Updates > Meer opties *Ook via mobiel internet* aan (`update_mobile=true`);
+- **Nu installeren** (beheermenu) of **Bijwerken** (EventVOX) installeert altijd meteen, ook via mobiel internet;
 - installeert hij **stil** (als device owner) en start daarna vanzelf opnieuw op.
 
 Beheermenu > **Updates**: nu controleren (met release-notes en knop *Nu installeren*), automatisch bijwerken aan/uit,
-interval, en het update-adres. In `webkiosk.properties`: `auto_update`, `update_check_hours`, `update_url`.
+interval, en het update-adres. In `webkiosk.properties`: `auto_update`, `update_mobile`, `update_check_hours`, `update_url`.
 
 > **Let op:** de toestellen moeten `update.json` en de APK zonder inloggen kunnen downloaden.
 > Het standaard-adres is `https://github.com/Voxxie/eventvox-kioskapp/releases/latest/download/update.json`;

@@ -19,7 +19,7 @@ const baseState = (o = {}) => ({
     version: '0.1.2', serial: '18123522501234', model: 'Zebra Technologies TC51', android: '8.1.0', owner: true, pinDefault: false,
     url: 'https://eventvox.nl/scanterminal?serial={serial}', resolvedUrl: 'https://eventvox.nl/scanterminal?serial=18123522501234',
     settings: { nfc_mode: 'keyboard', nfc_uid_format: 'hex', nfc_keyboard_value: 'uid', nfc_send_enter: true, nfc_refresh_seconds: 0, scan_mode: 'keyboard',
-        datawedge: 'app', auto_update: true, update_check_hours: 0, keep_screen_on: false, reload_minutes: 0, ignore_ssl_errors: false, menu_taps: 10,
+        datawedge: 'app', auto_update: true, update_mobile: false, update_check_hours: 0, keep_screen_on: false, reload_minutes: 0, ignore_ssl_errors: false, menu_taps: 10,
         vibrate: true, update_channel: 'stable', volume_lock: 0, dim_minutes: 2, dim_level: 15, nightly_reload: true, nightly_hour: 4, low_battery: 15,
         orientation: 'portrait' },
     nfc: { available: true, enabled: true, status: '' }, scanner: { installed: true, status: '' },
@@ -208,6 +208,21 @@ test('network screen: a scanned wifi QR code to confirm, networks nearby, a pass
     await p.click('#qr-add');
     const calls = await p.evaluate(() => window.__calls);
     assert.deepEqual(calls.filter((c) => c[0] !== 'scan'), [['connect', 'Festival-Crew', 'WPA', 'crew-wachtwoord'], ['add']]);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('Updates > Meer opties: "Ook via mobiel internet" (update_mobile) staat standaard uit en is aan te zetten', async () => {
+    const { p, ctx, errors, calls } = await admin(baseState(), { unlocked: true });
+    await p.waitForSelector('#admin:not([hidden])');
+    await p.click('#t-updates');
+    await p.click('[data-view="updates"] details.more summary');
+    const box = p.locator('input[data-setting="update_mobile"]');
+    assert.equal(await box.isChecked(), false);
+    await p.locator('[data-view="updates"] .toggle-row', { hasText: 'Ook via mobiel internet' }).locator('label.sw').click();
+    assert.deepEqual((await calls()).filter((c) => c[0] === 'set' && c[1] === 'update_mobile'), [['set', 'update_mobile', 'true']]);
+    assert.equal(await box.isChecked(), true);
+    if (process.env.SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.SHOTS}/updates-mobiel.png` }); }
     assert.deepEqual(errors, []);
     await ctx.close();
 });
