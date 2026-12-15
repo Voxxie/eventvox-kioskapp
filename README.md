@@ -340,7 +340,10 @@ De app controleert die **1 minuut na het starten** en wanneer je in het beheerme
   (*wacht: alleen via wifi of de netwerkkabel*) tot er weer wifi is. Mag het ook mobiel, zet dan in het beheermenu
   bij Updates > Meer opties *Ook via mobiel internet* aan (`update_mobile=true`);
 - **Nu installeren** (beheermenu) of **Bijwerken** (EventVOX) installeert altijd meteen, ook via mobiel internet;
-- installeert hij **stil** (als device owner) en start daarna vanzelf opnieuw op.
+- installeert hij **stil** (als device owner) en start daarna vanzelf opnieuw op. Zonder device owner (bijvoorbeeld een
+  Sunmi die niet met een QR-code is ingericht) vraagt Android eerst om bevestiging: tik op *Installeren* (de eerste keer
+  ook *Installeren uit deze bron toestaan* voor EventVOX-Webkiosk). Mislukt de installatie, dan staat de reden bij
+  Updates en in het logboek.
 
 Beheermenu > **Updates**: nu controleren (met release-notes en knop *Nu installeren*), automatisch bijwerken aan/uit,
 interval, en het update-adres. In `webkiosk.properties`: `auto_update`, `update_mobile`, `update_check_hours`, `update_url`.

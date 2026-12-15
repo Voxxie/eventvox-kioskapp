@@ -64,29 +64,47 @@ public class Updater {
         return f;
     }
 
-    /** Installeert de APK: stil als device owner, anders via het Android-installatiescherm. */
+    /**
+     * Installeert de APK via een PackageInstaller-sessie: stil als device owner, anders met het bevestigingsscherm van
+     * Android (STATUS_PENDING_USER_ACTION, zie UpdateReceiver). Vroeger ging het zonder device owner via ACTION_VIEW met
+     * een file://-adres in Android/data van de app; vanaf Android 11 mag het installatieprogramma (en Play Protect)
+     * die map niet lezen, en op een Sunmi crashte Google Play-services dan twee keer zonder dat er iets gebeurde.
+     * Lukt de sessie niet (oude of afwijkende firmware), dan alsnog de oude weg.
+     */
     public static void install(Context c, File apk) throws Exception {
         DevicePolicyManager dpm = (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
-        if (dpm != null && dpm.isDeviceOwnerApp(c.getPackageName())) {
-            PackageInstaller pi = c.getPackageManager().getPackageInstaller();
-            PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            p.setAppPackageName(c.getPackageName());
-            int id = pi.createSession(p);
-            try (PackageInstaller.Session s = pi.openSession(id)) {
-                try (InputStream in = new FileInputStream(apk); OutputStream out = s.openWrite("app.apk", 0, apk.length())) {
-                    byte[] buf = new byte[65536]; int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    s.fsync(out);
-                }
-                Intent done = new Intent(c, UpdateReceiver.class);
-                PendingIntent pend = PendingIntent.getBroadcast(c, id, done, PendingIntent.FLAG_UPDATE_CURRENT);
-                s.commit(pend.getIntentSender());
-            }
-        } else {
+        boolean owner = dpm != null && dpm.isDeviceOwnerApp(c.getPackageName());
+        try {
+            installSession(c, apk);
+            KioskLog.add(c, owner ? "Update: stil installeren" : "Update: installeren (Android vraagt om bevestiging)");
+        } catch (Exception e) {
+            if (owner) throw e;
+            KioskLog.add(c, "Update: installatiesessie mislukt (" + e.getClass().getSimpleName() + "), via het installatiescherm");
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setDataAndType(Uri.fromFile(apk), "application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             c.startActivity(i);
+        }
+    }
+
+    private static void installSession(Context c, File apk) throws Exception {
+        PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        p.setAppPackageName(c.getPackageName());
+        int id = pi.createSession(p);
+        try (PackageInstaller.Session s = pi.openSession(id)) {
+            try (InputStream in = new FileInputStream(apk); OutputStream out = s.openWrite("app.apk", 0, apk.length())) {
+                byte[] buf = new byte[65536]; int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                s.fsync(out);
+            }
+            Intent done = new Intent(c, UpdateReceiver.class);
+            // targetSdk 23: de PendingIntent is wijzigbaar, zodat Android de uitslag (EXTRA_STATUS) kan toevoegen
+            PendingIntent pend = PendingIntent.getBroadcast(c, id, done, PendingIntent.FLAG_UPDATE_CURRENT);
+            s.commit(pend.getIntentSender());
+        } catch (Exception e) {
+            try { pi.abandonSession(id); } catch (Exception ignored) { }
+            throw e;
         }
     }
 
