@@ -45,9 +45,13 @@ Het script installeert de app, zet de config op `/sdcard/webkiosk.properties`, m
 en start hem.
 Daarna: statusbalk uit, home/recent-knoppen werken niet, de app start na een herstart vanzelf, schermvergrendeling uit.
 USB-foutopsporing kun je daarna weer uitzetten.
-Play Protect hoeft niet uit: het script zet alleen de controle van installaties via USB tijdens het installeren uit
+Play Protect: het script zet de controle van installaties via USB tijdens het installeren uit
 (`verifier_verify_adb_installs`) en daarna terug. Toont het toestel toch een melding van Play Protect, kies dan *Toch
 installeren*, of zet in de Play Store > Play Protect > instellingen *Apps scannen* tijdelijk uit en start het script opnieuw.
+Daarna zet het script de controle van installaties door de Play Store uit (`package_verifier_enable 0`): op een Sunmi met
+Android 7 crasht die controle bij elke update van de app (*Google Play Store is gestopt*, twee keer) en installeert
+Android de update pas na een time-out of helemaal niet. Op een kiosk installeert alleen deze app; de Play Store zelf
+blijft, want via hem komen de updates van de WebView. Terugzetten: `adb shell settings put global package_verifier_enable 1`.
 
 ## Beheerscherm op het toestel
 Tik **10x snel op dezelfde plek** en voer de PIN in (of scan een beheer-QR-code). Het beheerscherm opent op een

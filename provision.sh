@@ -27,6 +27,10 @@ for S in $DEVICES; do
   else
     adb -s "$S" shell settings put global verifier_verify_adb_installs "$OLD_VERIFY"
   fi
+  # De Play Store-controle van installaties uit (package_verifier_enable): op een Sunmi met Android 7 crasht die
+  # controle bij elke update van de app ("Google Play Store is gestopt"), en installeert Android pas na een time-out of
+  # niet. Op een kiosk installeert alleen deze app; de Play Store zelf blijft (WebView-updates). Terug: ... 1
+  adb -s "$S" shell settings put global package_verifier_enable 0
   adb -s "$S" push "$CFG" /sdcard/webkiosk.properties
   adb -s "$S" shell dpm set-device-owner nl.webkiosk/.AdminReceiver \
     || echo "!! Device owner mislukt op $S: verwijder eerst alle accounts (Instellingen > Accounts) of doe een fabrieksreset."

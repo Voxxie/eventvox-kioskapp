@@ -26,6 +26,10 @@ adb -s %1 install -r webkiosk.apk || (
   echo    of zet in de Play Store ^> Play Protect ^> instellingen 'Apps scannen' tijdelijk uit en start dit script opnieuw.
 )
 if "%OLDVERIFY%"=="" (adb -s %1 shell settings delete global verifier_verify_adb_installs >nul) else if "%OLDVERIFY%"=="null" (adb -s %1 shell settings delete global verifier_verify_adb_installs >nul) else (adb -s %1 shell settings put global verifier_verify_adb_installs %OLDVERIFY%)
+REM De Play Store-controle van installaties uit (package_verifier_enable): op een Sunmi met Android 7 crasht die
+REM controle bij elke update van de app ("Google Play Store is gestopt"), en installeert Android pas na een time-out of
+REM niet. Op een kiosk installeert alleen deze app; de Play Store zelf blijft (WebView-updates). Terug: ... 1
+adb -s %1 shell settings put global package_verifier_enable 0
 adb -s %1 push webkiosk.properties /sdcard/webkiosk.properties
 adb -s %1 shell dpm set-device-owner nl.webkiosk/.AdminReceiver || echo !! Device owner mislukt op %1: verwijder eerst alle accounts of doe een fabrieksreset.
 REM NFC aan (staat op sommige toestellen, zoals een Sunmi, standaard uit) en de app mag het zelf weer aanzetten

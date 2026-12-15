@@ -29,3 +29,5 @@ echo "ok   Play Protect: USB-controle uit tijdens installeren, daarna terug op 1
 run null
 grep -q "settings delete global verifier_verify_adb_installs" "$T/calls" || fail "niet-bestaande instelling niet weer weggehaald"
 echo "ok   Play Protect: instelling die er niet was, weer weggehaald"
+grep -q "settings put global package_verifier_enable 0" "$T/calls" || fail "controle van installaties (updates) niet uitgezet"
+echo "ok   Play Protect: controle van installaties uit (updates op een Sunmi)"
