@@ -1,0 +1,11 @@
+# Pull requests when the GitHub Actions in .github/workflows have a new version: once a month, all in one pull request
+# (each pull request runs the checks, which cost Actions minutes). Only the Actions: the code has no package manager.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
