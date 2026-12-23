@@ -121,6 +121,8 @@ jobs:
 
   build:
     needs: create
+    # Ook als de proef is overgeslagen (zonder_proef): anders slaat GitHub dit mee over en blijft de release leeg
+    if: ${{ !cancelled() && needs.create.result == 'success' }}
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.create.outputs.tag }}
