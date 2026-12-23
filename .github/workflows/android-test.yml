@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Build-tools installeren
         run: |
@@ -63,7 +63,7 @@ jobs:
 
       - name: Schermafbeelding en logboek bewaren
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: android-test
           path: android-test-out/
