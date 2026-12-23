@@ -116,6 +116,24 @@ jobs:
           gh release upload "$TAG" "dist/webkiosk-${VERSION}.apk" dist/webkiosk.apk dist/webkiosk.apk.sha256 \
             dist/update.json "webkiosk-${VERSION}.zip" --clobber
 
+      # "Release maken" maakt de release als concept: pas nu de APK en update.json eraan hangen publiceren, zodat
+      # "nieuwste release" nooit een release zonder update.json is (een gewone release uit GitHub is al gepubliceerd)
+      - name: Publiceren (concept van Release maken)
+        if: env.RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ env.RELEASE_TAG }}
+        run: |
+          set -euo pipefail
+          ASSETS="$(gh release view "$TAG" --json assets --jq '[.assets[].name] | join(" ")')"
+          for f in update.json webkiosk.apk; do
+            case " $ASSETS " in *" $f "*) ;; *) echo "::error::$f hangt niet aan $TAG: niet publiceren"; exit 1 ;; esac
+          done
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$TAG" --draft=false
+            echo "$TAG gepubliceerd" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Test-build bewaren
         if: env.RELEASE_TAG == ''
         uses: actions/upload-artifact@v6
