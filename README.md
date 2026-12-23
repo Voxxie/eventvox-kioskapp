@@ -439,8 +439,9 @@ Gebruik altijd **dezelfde** keystore: met een andere sleutel kan de app niet ove
 
 De workflow (`new-release.yml`) draait eerst de **proef op Android** (de APK in een nagebootst Android 8.1-toestel, ±2
 minuten). Is die rood, dan komt er **geen** release. Daarna rekent hij het volgende versienummer uit, maakt de release
-en bouwt meteen de APK en `update.json` (via `release.yml`). Na ±4 minuten staat alles bij de release en halen de
-toestellen hem op. Alleen in nood kun je **zonder_proef** aanvinken; een release met de hand slaat de proef over.
+(eerst als **concept**) en bouwt meteen de APK en `update.json` (via `release.yml`). Pas als die eraan hangen, wordt het
+concept een gewone release; mislukt het bouwen, dan blijft de vorige release de nieuwste en merken de toestellen niets.
+Na ±4 minuten staat alles bij de release en halen de toestellen hem op. Alleen in nood kun je **zonder_proef** aanvinken; een release met de hand slaat de proef over.
 
 **Of met de hand:** Releases > *Draft a new release* > tag `v0.0.1` > *Publish*. Na ±1 minuut staat de APK bij de release.
 - Tag-formaat `vMAJOR.MINOR.PATCH` (MINOR en PATCH 0–99); versionCode wordt `MAJOR*10000 + MINOR*100 + PATCH`

@@ -114,10 +114,16 @@ jobs:
         run: |
           TITLE="$TAG"
           [ -n "$TITEL" ] && TITLE="$TAG - $TITEL"
-          FLAGS=()
+          # Eerst als concept: "nieuwste release" (releases/latest/download/update.json) blijft de vorige tot de APK en
+          # update.json eraan hangen; release.yml publiceert hem dan. Mislukt het bouwen, dan merken de toestellen niets
+          # (bij EventVOX-Pi vond geen toestel meer een update na een lege release). Een concept heeft nog geen tag.
+          FLAGS=(--draft)
           [ "$KANAAL" = "test" ] && FLAGS+=(--prerelease)
+          # Een concept van een eerdere mislukte poging met dezelfde versie weg (die had nog geen tag)
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
           gh release create "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" "${FLAGS[@]}"
-          echo "Release $TITLE aangemaakt (${KANAAL})"
+          echo "Release $TITLE aangemaakt als concept (${KANAAL}); release.yml publiceert hem als de APK er is"
 
   build:
     needs: create

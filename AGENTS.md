@@ -53,7 +53,9 @@ De hulpklassen (`NetworkScreen`, `AdminScreen`, `FindMe`) krijgen de Activity me
 - **Release maken** (één klik): Actions > *Release maken* (`new-release.yml`, alleen op `main`): eerst de proef op
   Android (`android-test.yml` via `workflow_call`; rood = geen release, `zonder_proef` alleen in nood), dan volgend versienummer
   (patch/minor/major, MINOR en PATCH tot 99), notities van GitHub (de gemergde PR's) of eigen tekst, de release (gewoon of
-  pre-release) en dan `release.yml` via `workflow_call` (een release van GITHUB_TOKEN start die niet vanzelf).
+  pre-release, eerst als **concept**) en dan `release.yml` via `workflow_call` (een release van GITHUB_TOKEN start die niet
+  vanzelf); die publiceert het concept pas als `webkiosk.apk` en `update.json` eraan hangen, zodat
+  `releases/latest/download/update.json` nooit een 404 geeft.
 - **Release** = GitHub-release met tag `vX.Y.Z` → `.github/workflows/release.yml` bouwt, ondertekent, hangt
   `webkiosk-<versie>.apk`, `webkiosk.apk`, `.sha256`, `update.json` en een zip (APK + scripts + config) aan de release,
   en werkt de rollende pre-release **`beta`** bij (het testkanaal; geen versie, niet installeren).
